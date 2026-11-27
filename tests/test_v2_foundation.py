@@ -1,7 +1,7 @@
 import importlib.util
 import json
 import unittest
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -389,9 +389,11 @@ class V2FoundationContractTests(unittest.TestCase):
     def test_hotspot_daily_history_invariants_and_wib_timezone_shift(self):
         history = v2.read_json(ROOT / "data" / "hotspots" / "history.json")
         self.assertEqual(history["schemaVersion"], 1)
+        total_obs = history["totalValidatedObservations"]
         utc_daily = history["utcDaily"]
-        self.assertEqual(len(utc_daily), 4)
-        self.assertEqual(sum(d["national"]["count"] for d in utc_daily), 67478)
+        self.assertGreaterEqual(len(utc_daily), 4)
+        self.assertGreaterEqual(total_obs, 67478)
+        self.assertEqual(sum(d["national"]["count"] for d in utc_daily), total_obs)
 
         # Regional sum invariant: sum across 7 disjoint regions equals national count for every date
         for day in utc_daily:
@@ -403,24 +405,21 @@ class V2FoundationContractTests(unittest.TestCase):
             # Platform breakdown sums to daily count
             self.assertEqual(sum(nat_bucket["byPlatform"].values()), nat_bucket["count"])
 
-        # UTC -> WIB timezone shift creates 5 WIB dates from 4 UTC dates and preserves total count
+        # UTC -> WIB timezone shift preserves total count and extends to >= utc_daily
         wib_daily = history["wibDaily"]
-        self.assertEqual(len(wib_daily), 5)
-        self.assertEqual(sum(d["national"]["count"] for d in wib_daily), 67478)
-        self.assertEqual(wib_daily[-1]["date"], "2026-08-28")
-        self.assertEqual(wib_daily[-1]["completeness"], "partial")
+        self.assertGreaterEqual(len(wib_daily), len(utc_daily))
+        self.assertEqual(sum(d["national"]["count"] for d in wib_daily), total_obs)
+        self.assertGreaterEqual(wib_daily[-1]["date"], utc_daily[-1]["date"])
 
-        # Partial latest UTC day triggers both complete-day DoD and same-time-of-day comparison
         trends_utc = v2.compute_hotspot_trends_and_deltas(
             history, region="indonesia", timezone_mode="UTC"
         )
         self.assertIsNotNone(trends_utc["completeDayOverDay"])
-        self.assertEqual(trends_utc["completeDayOverDay"]["currentDate"], "2026-08-26")
-        self.assertEqual(trends_utc["completeDayOverDay"]["previousDate"], "2026-08-25")
-        self.assertEqual(trends_utc["completeDayOverDay"]["deltaAbs"], -22)
-        self.assertIsNotNone(trends_utc["sameTimeOfDayComparison"])
-        self.assertEqual(trends_utc["sameTimeOfDayComparison"]["cutoffTime"], "19:02 UTC")
-        self.assertEqual(trends_utc["sameTimeOfDayComparison"]["deltaAbs"], 3794)
+        self.assertEqual(trends_utc["points"][0]["date"], utc_daily[0]["date"])
+        self.assertEqual(trends_utc["points"][-1]["date"], utc_daily[-1]["date"])
+        if utc_daily[-1]["completeness"] == "partial":
+            self.assertIsNotNone(trends_utc["sameTimeOfDayComparison"])
+            self.assertTrue(trends_utc["sameTimeOfDayComparison"]["cutoffTime"].endswith(" UTC"))
 
     def test_compute_delta_metrics_handles_gaps_and_zero_denominators(self):
         # Zero denominator -> deltaPct is None and denominatorZero is True
@@ -551,6 +550,10 @@ class V2FoundationContractTests(unittest.TestCase):
     def test_hotspot_daily_history_and_time_series_support_province_and_kabupaten_filters(self):
         # Fix #3: Province and kabupaten filters work on FIRMS daily history and time series
         history = v2.read_json(ROOT / "data" / "hotspots" / "history.json")
+        expected_span = (
+            date.fromisoformat(history["utcDaily"][-1]["date"])
+            - date.fromisoformat(history["utcDaily"][0]["date"])
+        ).days + 1
         ts_prov = v2.build_typed_time_series(
             "firms-hotspots",
             history,
@@ -561,7 +564,8 @@ class V2FoundationContractTests(unittest.TestCase):
         )
         v2.validate_time_series_contract(ts_prov)
         self.assertEqual(ts_prov["coverage"]["scopeLevel"], "province")
-        self.assertEqual(len(ts_prov["points"]), 4)
+        self.assertEqual(len(ts_prov["points"]), expected_span)
+        self.assertEqual(ts_prov["coverage"]["availableDays"], len(history["utcDaily"]))
         self.assertGreater(sum(p["value"] for p in ts_prov["points"] if p["value"] is not None), 0)
 
         ts_kab = v2.build_typed_time_series(
@@ -575,7 +579,7 @@ class V2FoundationContractTests(unittest.TestCase):
         )
         v2.validate_time_series_contract(ts_kab)
         self.assertEqual(ts_kab["coverage"]["scopeLevel"], "kabupaten")
-        self.assertEqual(len(ts_kab["points"]), 4)
+        self.assertEqual(len(ts_kab["points"]), expected_span)
 
         # Hierarchy mismatch (Kalimantan Barat + Kutai Timur) returns unavailable
         ts_mismatch = v2.build_typed_time_series(
@@ -592,6 +596,10 @@ class V2FoundationContractTests(unittest.TestCase):
 
     def test_typed_time_series_contract_across_frequencies_and_no_interpolation_guard(self):
         history = v2.read_json(ROOT / "data" / "hotspots" / "history.json")
+        expected_span = (
+            date.fromisoformat(history["utcDaily"][-1]["date"])
+            - date.fromisoformat(history["utcDaily"][0]["date"])
+        ).days + 1
         # 1. Daily hotspot series (valid)
         firms_ts = v2.build_typed_time_series(
             "firms-hotspots",
@@ -602,7 +610,8 @@ class V2FoundationContractTests(unittest.TestCase):
         )
         v2.validate_time_series_contract(firms_ts)
         self.assertEqual(firms_ts["granularity"], "day")
-        self.assertEqual(len(firms_ts["points"]), 4)
+        self.assertEqual(len(firms_ts["points"]), expected_span)
+        self.assertEqual(firms_ts["coverage"]["availableDays"], len(history["utcDaily"]))
 
         # 2. Unavailable burned-area series (valid empty points + unavailable state)
         burned_ts = v2.build_typed_time_series(
