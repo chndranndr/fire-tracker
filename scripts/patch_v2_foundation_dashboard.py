@@ -1589,7 +1589,7 @@ V2_JS_HELPERS = r"""
       if (hMetaEl) {
         var scopeLabel = state.kab ? ("Kab. " + state.kab) : (state.prov ? ("Prov. " + state.prov) : ((regionById[state.region] || {}).label || "Indonesia"));
         hMetaEl.textContent = scopeLabel + " (" + (curDate || "—") + "): " + dayCount.toLocaleString("id-ID") + deltaText +
-          (freshness.syncAgeMinutes != null ? " · sinkron " + freshness.syncAgeMinutes + "m lalu" : " · S-NPP, NOAA-20, NOAA-21");
+          (freshness.syncAgeMinutes != null ? " · sinkron " + freshness.syncAgeMinutes + "m lalu" : " · NOAA-20, NOAA-21");
       }
       if (hPeriodEl) {
         hPeriodEl.textContent = winDates.length > 1

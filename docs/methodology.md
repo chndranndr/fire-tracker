@@ -37,7 +37,7 @@ Tepi graf di UI berlabel `KLAIM_OVERLAY` / `KONTROL` / `IKATAN` agar relasi tida
 
 ### 3.1 Sumber primer
 
-- **Produk:** NASA FIRMS VIIRS near-real-time untuk **S-NPP, NOAA-20, dan NOAA-21**.
+- **Produk:** NASA FIRMS VIIRS near-real-time untuk **NOAA-20 dan NOAA-21** (layanan NRT **S-NPP** dihentikan permanen oleh NASA/NOAA pada 2 November 2026; data historis S-NPP tetap dipertahankan).
 - **Endpoint:** FIRMS Area API `https://firms.modaps.eosdis.nasa.gov/api/area/` dengan `MAP_KEY` pada secret GitHub Actions.
 - **Skrip:** `scripts/ingest_firms.py`.
 - **Legacy/bootstrap:** `data/firms.json` dan `data/firms-status.json` tetap ada sebagai subset Kalimantan sementara transisi; **bukan** kontrak runtime produksi utama.

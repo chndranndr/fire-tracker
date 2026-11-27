@@ -35,7 +35,7 @@ API_ROOT = "https://firms.modaps.eosdis.nasa.gov/api/area/"
 AREA = "94.5,-11.5,141.5,6.5"
 COVERAGE_ID = "indonesia"
 SOURCES = (
-    ("VIIRS_SNPP_NRT", "S-NPP"),
+    # Suomi NPP (VIIRS_SNPP_NRT) operational NRT data ceased permanently on 2026-11-02 13:00 UTC.
     ("VIIRS_NOAA20_NRT", "NOAA-20"),
     ("VIIRS_NOAA21_NRT", "NOAA-21"),
 )
@@ -72,6 +72,18 @@ def utc_now() -> datetime:
 
 def iso_utc(value: datetime) -> str:
     return value.astimezone(timezone.utc).isoformat().replace("+00:00", "Z")
+
+
+def parse_iso_utc(value: str | None) -> datetime | None:
+    if not value or not isinstance(value, str):
+        return None
+    try:
+        parsed = datetime.fromisoformat(value.strip().replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=timezone.utc)
+    return parsed.astimezone(timezone.utc)
 
 
 def write_json_atomic(path: Path, payload: dict) -> None:
@@ -363,14 +375,19 @@ def validate(
         raise ValueError("validation rejected an empty Indonesia dataset")
 
     same_coverage = previous_meta.get("coverageId") == COVERAGE_ID
+    prev_sync = parse_iso_utc(previous_meta.get("lastSuccessfulSync"))
+    baseline_fresh = (
+        prev_sync is None
+        or (now - prev_sync).total_seconds() / 3600 <= MAX_SOURCE_OBSERVATION_AGE_HOURS
+    )
     # Validate comparable periods only (#2): compare rolling-window count against previous rolling-window count
     # Never compare a 5-day ingestion window against cumulative multi-week historical totals!
     previous_rolling_count = (
         previous_meta.get("rollingWindowCount")
-        if same_coverage
+        if same_coverage and baseline_fresh
         else None
     )
-    if previous_rolling_count is None and same_coverage and not previous_meta.get("historyPreserved"):
+    if previous_rolling_count is None and same_coverage and baseline_fresh and not previous_meta.get("historyPreserved"):
         previous_rolling_count = previous_meta.get("count")
 
     if (
@@ -391,7 +408,7 @@ def validate(
             previous_meta.get("rollingWindowSourceCounts")
             or (previous_meta.get("sourceCounts") if not previous_meta.get("historyPreserved") else {})
         )
-        if same_coverage
+        if same_coverage and baseline_fresh
         else {}
     )
     if isinstance(previous_source_counts, dict):

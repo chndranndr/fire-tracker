@@ -95,7 +95,7 @@ class IngestFirmsTests(unittest.TestCase):
         )
 
     def test_validate_rejects_missing_platform(self):
-        points = [point("S-NPP"), point("NOAA-20")]
+        points = [point("NOAA-20")]
         summary = ingest_firms.source_observation_summary(points)
         with self.assertRaisesRegex(ValueError, "missing or empty satellite source"):
             ingest_firms.validate(
@@ -390,17 +390,16 @@ class IngestFirmsTests(unittest.TestCase):
     def test_validate_separates_rolling_window_from_historical_totals(self):
         # Issue #2: A 5-day ingest batch (~180 points) must NOT be compared against cumulative historical count (67,478)
         pts = (
-            [point("S-NPP") for _ in range(60)]
-            + [point("NOAA-20") for _ in range(60)]
-            + [point("NOAA-21") for _ in range(60)]
+            [point("NOAA-20") for _ in range(90)]
+            + [point("NOAA-21") for _ in range(90)]
         )
         summary = {
             p: {
-                "count": 60,
+                "count": 90,
                 "newest": datetime(2026, 8, 22, 10, 0, tzinfo=timezone.utc),
                 "oldest": datetime(2026, 8, 22, 1, 0, tzinfo=timezone.utc),
             }
-            for p in ("S-NPP", "NOAA-20", "NOAA-21")
+            for p in ("NOAA-20", "NOAA-21")
         }
         previous_meta_with_history = {
             "coverageId": "indonesia",
@@ -409,19 +408,18 @@ class IngestFirmsTests(unittest.TestCase):
             "rollingWindowCount": 200,
             "historyPreserved": True,
             "sourceCounts": {"S-NPP": 25000, "NOAA-20": 25000, "NOAA-21": 17478},
-            "rollingWindowSourceCounts": {"S-NPP": 70, "NOAA-20": 70, "NOAA-21": 60},
+            "rollingWindowSourceCounts": {"NOAA-20": 100, "NOAA-21": 100},
         }
         now = datetime(2026, 8, 22, 11, 0, tzinfo=timezone.utc)
-        # 180 is >= 200 * 0.75 (150), so this must NOT fail!
+        # 180 is >= 200 * 0.25 (50, floored at 100), so this must NOT fail!
         ingest_firms.validate(
             pts, previous_meta_with_history, summary, BOUNDARY, REGION_GEOMETRIES, now
         )
 
         # But if the current batch drops below the retention threshold of the rolling window (e.g. 50 < 100), it rejects
         dropped_pts = (
-            [point("S-NPP") for _ in range(15)]
-            + [point("NOAA-20") for _ in range(15)]
-            + [point("NOAA-21") for _ in range(20)]
+            [point("NOAA-20") for _ in range(25)]
+            + [point("NOAA-21") for _ in range(25)]
         )
         dropped_summary = {
             p: {
@@ -429,13 +427,45 @@ class IngestFirmsTests(unittest.TestCase):
                 "newest": datetime(2026, 8, 22, 10, 0, tzinfo=timezone.utc),
                 "oldest": datetime(2026, 8, 22, 1, 0, tzinfo=timezone.utc),
             }
-            for p in ("S-NPP", "NOAA-20", "NOAA-21")
+            for p in ("NOAA-20", "NOAA-21")
         }
         with self.assertRaises(ValueError) as ctx:
             ingest_firms.validate(
                 dropped_pts, previous_meta_with_history, dropped_summary, BOUNDARY, REGION_GEOMETRIES, now
             )
         self.assertIn("previous rolling window", str(ctx.exception))
+
+    def test_validate_skips_retention_guard_when_previous_baseline_is_stale(self):
+        pts = [point("NOAA-20") for _ in range(100)] + [point("NOAA-21") for _ in range(100)]
+        summary = {
+            p: {
+                "count": 100,
+                "newest": datetime(2026, 11, 27, 2, 0, tzinfo=timezone.utc),
+                "oldest": datetime(2026, 11, 22, 1, 0, tzinfo=timezone.utc),
+            }
+            for p in ("NOAA-20", "NOAA-21")
+        }
+        now = datetime(2026, 11, 27, 2, 30, tzinfo=timezone.utc)
+        stale_previous_meta = {
+            "coverageId": "indonesia",
+            "lastSuccessfulSync": "2026-08-28T05:24:46Z",
+            "count": 67478,
+            "sourceCounts": {"S-NPP": 25000, "NOAA-20": 25000, "NOAA-21": 17478},
+        }
+        ingest_firms.validate(
+            pts, stale_previous_meta, summary, BOUNDARY, REGION_GEOMETRIES, now
+        )
+
+        fresh_previous_meta = {
+            "coverageId": "indonesia",
+            "lastSuccessfulSync": "2026-11-27T01:30:00Z",
+            "count": 67478,
+            "sourceCounts": {"NOAA-20": 35000, "NOAA-21": 32478},
+        }
+        with self.assertRaisesRegex(ValueError, "suspicious aggregate count drop"):
+            ingest_firms.validate(
+                pts, fresh_previous_meta, summary, BOUNDARY, REGION_GEOMETRIES, now
+            )
 
     def test_summarize_day_points_evaluates_true_day_boundaries(self):
         # Issue #4: Day completeness evaluates actual calendar day boundaries, never an arbitrary 21:00 cutoff

@@ -15,7 +15,7 @@
 
 | Capability | Detail |
 | --- | --- |
-| FIRMS ingestion | Hourly pipeline for VIIRS S-NPP, NOAA-20, NOAA-21 |
+| FIRMS ingestion | Hourly pipeline for VIIRS NOAA-20, NOAA-21 (S-NPP retired Nov 2026) |
 | National coverage | 7 logical Indonesia regions with region × date JSON shards |
 | Spatial filtering | Point-in-polygon against Indonesia boundary geometry |
 | Concession inventory | Nationwide generic concession GeoJSON per region/sector |
