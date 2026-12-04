@@ -304,9 +304,15 @@ kalIndex.rows.forEach((row) => {
 kalIndex.geometryLoaded = false;
 context.unifiedConcessionCache["kalimantan"] = kalIndex;
 assert.strictEqual(kalIndex.stats.rawInventoryCount, 3053);
-assert.strictEqual(kalIndex.stats.matchedDossierCount, 9);
-assert.strictEqual(kalIndex.stats.unmatchedDossierOnlyCount, 3);
-assert.strictEqual(kalIndex.stats.totalDossierCount, 12);
+// Dossier counts derive from the curated data so adding a dossier needs no test edit.
+const curatedDossierCount = JSON.parse(
+  fs.readFileSync("data/dossiers/kalimantan.json", "utf8")
+).dossiers.length;
+assert.strictEqual(kalIndex.stats.totalDossierCount, curatedDossierCount);
+assert.strictEqual(
+  kalIndex.stats.matchedDossierCount + kalIndex.stats.unmatchedDossierOnlyCount,
+  curatedDossierCount
+);
 assert.strictEqual(geoJsonFetchCount, 0, "loading list view models from index.json must not fetch full GeoJSON layers");
 
 // Generic inventory row has no loaded polygon features initially and must NOT render Investigation tab

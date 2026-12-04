@@ -96,7 +96,11 @@ def apply_arm(root: Path, arm: str) -> None:
     for rel in DOC_REMOVALS[arm]:
         target = root / rel
         shutil.rmtree(target) if target.is_dir() else target.unlink(missing_ok=True)
-    shutil.copy2(HERE / "arms" / f"{arm}.md", root / "CLAUDE.md")
+    if arm == "A":  # the original agent.md, read from git so no stale copy stays greppable
+        text = sh(["git", "show", f"{BASE_COMMIT}:agent.md"], cwd=REPO).stdout
+        (root / "CLAUDE.md").write_bytes(text)
+    else:
+        shutil.copy2(HERE / "arms" / f"{arm}.md", root / "CLAUDE.md")
 
 
 def git_init(root: Path) -> None:

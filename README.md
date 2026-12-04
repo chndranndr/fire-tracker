@@ -47,8 +47,6 @@ flowchart LR
     Pages --> Browser[Leaflet dashboard]
 ```
 
-See [docs/architecture.md](docs/architecture.md) and [docs/adr/](docs/adr/) for decision history.
-
 ## Evidence model
 
 Four layers stay separate end to end:
@@ -64,7 +62,7 @@ Four layers stay separate end to end:
 
 1. **Ingest** — `scripts/ingest_firms.py` fetches NASA FIRMS, deduplicates, classifies points into logical regions, and writes `data/hotspots/<region>/<date>.json`.
 2. **Validate** — suspicious drops, empty platforms, or stale timestamps keep the last-known-good shard set (`data/hotspots/status.json`).
-3. **Build** — `scripts/build_dashboard.py` bootstraps the shard contract and applies three frontend patches in order.
+3. **Build** — `scripts/build_dashboard.py` bootstraps the shard contract and applies the ordered frontend patches.
 4. **Gate** — `scripts/validate_build.py` runs the same regression checks on pull requests and before Pages deploy.
 5. **Publish** — hourly CI uploads a Pages artifact with fresh runtime data. Runtime shards are **not** committed to source history every hour.
 

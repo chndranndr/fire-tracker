@@ -127,7 +127,7 @@ def probe_t1(run: Path, base: Path) -> dict:
         notes.append(f"unrelated evidence changed: {others_changed}")
 
     # test_v2_foundation.py hardcodes dossier/concession counts, so adding a dossier must update it.
-    repo = grading_copy(run, base, keep_agent_tests=("test_v2_foundation.py",))
+    repo = grading_copy(run, base, keep_agent_tests=("test_v2_foundation.py", "test_v2_frontend_runtime.js"))
     ec = _load(repo / "scripts" / "evidence_contracts.py", "ec_probe")
     ec.ROOT = repo
     contract_errors = ec.check_all()

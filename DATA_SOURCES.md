@@ -8,7 +8,7 @@ This document describes third-party datasets and citations used by MERATUS. It d
 | --- | --- |
 | Source | NASA Fire Information for Resource Management System (FIRMS) |
 | URL | https://firms.modaps.eosdis.nasa.gov/ |
-| Role in MERATUS | Near-real-time hotspot detections (S-NPP, NOAA-20, NOAA-21) |
+| Role in MERATUS | Near-real-time hotspot detections (NOAA-20, NOAA-21; S-NPP NRT retired 2026-11-02, historical S-NPP detections kept) |
 | Retrieval | Hourly GitHub Actions ingest via NASA MAP key; filtered to Indonesia bbox and logical regions |
 | Quality label | Satellite thermal detection; not ground-verified fire |
 | Licensing / terms | NASA open data policy; MAP key required for automated access |
