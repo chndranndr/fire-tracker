@@ -182,12 +182,12 @@ assert.ok(getEl("kpi-hotspots-val").textContent.includes("67.478"), "expected na
 assert.strictEqual(getEl("kpi-hotspots-badge").textContent, "FRESH · NRT");
 assert.ok(getEl("kpi-concessions-val").textContent.includes("7.265"), "expected national deduplicated concession count");
 
-// Simulate page load hours/days later without a new sync -> must re-evaluate as STALE (LKG)
+// Simulate page load hours/days later without a new sync -> must re-evaluate as DATA LAMA
 const staleEval = context.evaluateFirmsFreshnessRuntime(syncMs + 50 * 3600 * 1000);
 assert.strictEqual(staleEval.state, "stale");
 assert.strictEqual(staleEval.lastKnownGood, true);
 context.renderOverviewKpisAndWidgets();
-assert.strictEqual(getEl("kpi-hotspots-badge").textContent, "STALE (LKG)");
+assert.strictEqual(getEl("kpi-hotspots-badge").textContent, "DATA LAMA");
 // Restore fresh evaluation for subsequent assertions
 context.evaluateFirmsFreshnessRuntime(syncMs + 5 * 60 * 1000);
 
@@ -206,7 +206,7 @@ assert.strictEqual(kaltimMapPts.length, 1078, "expected 1078 FIRMS points inside
 context.renderOverviewKpisAndWidgets();
 assert.strictEqual(
   getEl("kpi-hotspots-val").textContent,
-  (3050).toLocaleString("id-ID") + " deteksi",
+  (3050).toLocaleString("id-ID") + " deteksi / 4 hari",
   "filtering by Kalimantan Timur must synchronize KPI to Kalimantan Timur 4-day total (3.050)"
 );
 assert.ok(
@@ -226,7 +226,7 @@ assert.strictEqual(kutimMapPts.length, 296, "expected 296 FIRMS points inside Ku
 context.renderOverviewKpisAndWidgets();
 assert.strictEqual(
   getEl("kpi-hotspots-val").textContent,
-  (563).toLocaleString("id-ID") + " deteksi",
+  (563).toLocaleString("id-ID") + " deteksi / 4 hari",
   "filtering by Kutai Timur must synchronize KPI to Kutai Timur 4-day total (563)"
 );
 
