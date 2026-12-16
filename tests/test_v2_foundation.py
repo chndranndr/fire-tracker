@@ -19,6 +19,12 @@ def load_v2_contracts():
 v2 = load_v2_contracts()
 
 
+def curated_dossier_ids():
+    """Dossier ids come from the data, so adding a dossier never requires editing these tests."""
+    with (ROOT / "data" / "dossiers" / "kalimantan.json").open(encoding="utf-8") as handle:
+        return {d["id"] for d in json.load(handle)["dossiers"]}
+
+
 class V2FoundationContractTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -264,37 +270,27 @@ class V2FoundationContractTests(unittest.TestCase):
         stats = kal["stats"]
         self.assertEqual(stats["rawInventoryCount"], 3053)
         self.assertEqual(stats["deduplicatedInventoryCount"], 3053)
-        self.assertEqual(stats["matchedDossierCount"], 9)
-        self.assertEqual(stats["matchedInventoryRowCount"], 10)
-        self.assertEqual(stats["unmatchedDossierOnlyCount"], 3)
-        self.assertEqual(stats["totalDossierCount"], 12)
-        self.assertEqual(stats["totalUnifiedCount"], 3056)
+        dossier_ids = curated_dossier_ids()
+        self.assertEqual(stats["totalDossierCount"], len(dossier_ids))
+        self.assertEqual(
+            stats["matchedDossierCount"] + stats["unmatchedDossierOnlyCount"], len(dossier_ids)
+        )
+        self.assertGreaterEqual(stats["matchedInventoryRowCount"], stats["matchedDossierCount"])
+        self.assertEqual(
+            stats["totalUnifiedCount"],
+            stats["deduplicatedInventoryCount"] + stats["unmatchedDossierOnlyCount"],
+        )
 
         rows = kal["rows"]
         accessible_dossiers = {
             r["linkedDossierId"] for r in rows if r.get("hasInvestigativeDossier")
         }
-        self.assertEqual(
-            accessible_dossiers,
-            {
-                "kideco",
-                "kpc",
-                "agm",
-                "bre",
-                "adaro",
-                "dwima",
-                "kiani",
-                "bsg",
-                "lar",
-                "thm1",
-                "thm2",
-                "sum",
-            },
-        )
+        self.assertEqual(accessible_dossiers, dossier_ids)
 
         # Unmatched dossiers stay independent as dossier-only records
         dossier_only = [r for r in rows if r["recordKind"] == "dossier-only"]
-        self.assertEqual({r["linkedDossierId"] for r in dossier_only}, {"thm1", "thm2", "sum"})
+        self.assertEqual(len(dossier_only), stats["unmatchedDossierOnlyCount"])
+        self.assertLessEqual({r["linkedDossierId"] for r in dossier_only}, dossier_ids)
         for r in dossier_only:
             self.assertEqual(r["matchBasis"], "unmatched_curated_dossier")
             self.assertTrue(r["hasInvestigativeDossier"])
@@ -314,9 +310,9 @@ class V2FoundationContractTests(unittest.TestCase):
 
         # Default page 1 of 50
         p1 = v2.query_concession_view_models(rows, page=1, page_size=50)
-        self.assertEqual(p1["totalFiltered"], 3056)
+        self.assertEqual(p1["totalFiltered"], kal["stats"]["totalUnifiedCount"])
         self.assertEqual(len(p1["items"]), 50)
-        self.assertEqual(p1["totalPages"], 62)
+        self.assertEqual(p1["totalPages"], -(-p1["totalFiltered"] // 50))
         # First items in default sort have investigative dossiers
         self.assertTrue(p1["items"][0]["hasInvestigativeDossier"])
 
@@ -526,7 +522,10 @@ class V2FoundationContractTests(unittest.TestCase):
         self.assertEqual(kal_index["region"], "kalimantan")
         self.assertFalse(kal_index["geometryLoaded"])
         self.assertEqual(kal_index["stats"]["rawInventoryCount"], 3053)
-        self.assertEqual(len(kal_index["rows"]), 3056)
+        self.assertEqual(
+            len(kal_index["rows"]),
+            kal_index["stats"]["rawInventoryCount"] + kal_index["stats"]["unmatchedDossierOnlyCount"],
+        )
         for item in kal_index["rows"]:
             self.assertNotIn("geometry", item)
             self.assertNotIn("coordinates", item)

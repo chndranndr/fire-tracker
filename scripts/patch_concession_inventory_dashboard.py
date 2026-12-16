@@ -209,7 +209,7 @@ def validate_patched(text: str) -> None:
     required = ['id="tog-inventory"',"function loadConcessionInventoryManifest(regionId)",
         "function refreshConcessionInventoryLayer()","function showConcessionInventoryFeature(feature)",
         "concessionInventoryLayer = L.layerGroup().addTo(map)","currentConcessionInventoryManifest = pair[2]",
-        "concession records","NO FIRE ATTRIBUTION"]
+        "currentConcessionInventoryManifest.layers","NO FIRE ATTRIBUTION"]
     missing = [marker for marker in required if marker not in text]
     if missing:
         raise RuntimeError("missing concession inventory integration markers: " + ", ".join(missing))

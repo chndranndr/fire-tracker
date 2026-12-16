@@ -2,7 +2,7 @@
 
 Dokumen ini menjelaskan **dari mana** setiap lapisan data di dashboard berasal, **bagaimana** data itu dikumpulkan dan disaring, **apa yang tidak diklaim**, dan **bagaimana memperbarui** data di masa depan.
 
-Versi dashboard: artefak di repositori `fire-tracker` (vanilla HTML + JSON). Istilah teknis merujuk ke [`glossary.md`](glossary.md) dan ADR di [`adr/`](adr/).
+Versi dashboard: artefak di repositori `fire-tracker` (vanilla HTML + JSON).
 
 ---
 
@@ -20,7 +20,7 @@ Dashboard **bukan** sistem atribusi pidana, bukan sistem verifikasi lapangan, da
 
 ## 2. Empat lapisan bukti (wajib terpisah)
 
-Setiap klaim di UI harus tetap berada di lapisannya. Lihat [`adr/001-evidence-layers.md`](adr/001-evidence-layers.md).
+Setiap klaim di UI harus tetap berada di lapisannya. Aturan ini diuji otomatis di [`scripts/evidence_contracts.py`](../scripts/evidence_contracts.py).
 
 | Lapisan | Artefak data | Apa artinya | Apa yang *bukan* |
 |--------|--------------|-------------|------------------|
@@ -29,7 +29,7 @@ Setiap klaim di UI harus tetap berada di lapisannya. Lihat [`adr/001-evidence-la
 | **Control** | `dossiers[].control`, `uboStatus` | Grup/UBO dari sumber publik bernama | Spekulasi pemilik tanpa kutipan |
 | **PoliticalTie** | `dossiers[].politicalTies` | Jabatan partai, kampanye, kekerabatan, kabinet | “Parpol membakar hutan” |
 
-Tepi graf di UI berlabel `KLAIM_OVERLAY` / `KONTROL` / `IKATAN` agar relasi tidak dibaca sebagai satu fakta tunggal. Framing lensa politik: [`adr/002-campaign-framing.md`](adr/002-campaign-framing.md).
+Tepi graf di UI berlabel `KLAIM_OVERLAY` / `KONTROL` / `IKATAN` agar relasi tidak dibaca sebagai satu fakta tunggal. Framing lensa politik: lihat §6.3.
 
 ---
 
@@ -44,7 +44,7 @@ Tepi graf di UI berlabel `KLAIM_OVERLAY` / `KONTROL` / `IKATAN` agar relasi tida
 
 ### 3.2 Pipeline pengumpulan (produksi)
 
-1. Ambil observasi VIIRS NRT untuk bbox Indonesia dari ketiga platform.
+1. Ambil observasi VIIRS NRT untuk bbox Indonesia dari setiap platform yang masih aktif (`SOURCES` di `scripts/ingest_firms.py`).
 2. Parse deteksi (lat/lon, brightness, FRP, tanggal, waktu, satelit, confidence, day/night).
 3. **Filter spasial Indonesia:** point-in-polygon terhadap `data/kalimantan-indonesia.geojson` (Natural Earth admin-0, bukan bbox Kalimantan saja).
 4. Klasifikasikan setiap titik ke salah satu dari 7 logical region: `sumatra`, `jawa`, `kalimantan`, `sulawesi`, `bali-nusra`, `maluku`, `papua` (definisi di `data/regions.json`).
@@ -59,7 +59,7 @@ Tepi graf di UI berlabel `KLAIM_OVERLAY` / `KONTROL` / `IKATAN` agar relasi tida
 
 - Workflow `Refresh FIRMS NRT` berjalan setiap jam di branch `main`.
 - Shard runtime segar dihasilkan di workspace CI, divalidasi, lalu dikemas ke artefak GitHub Pages.
-- **Hourly FIRMS runtime tidak di-commit ke source history** (lihat [`adr/006-runtime-data-publication.md`](adr/006-runtime-data-publication.md)).
+- **Hourly FIRMS runtime tidak di-commit ke source history**.
 - Repo source tetap menyimpan snapshot/bootstrap untuk reproducibility lokal dan regression tests.
 
 ### 3.4 Cara dibaca di UI
@@ -74,7 +74,7 @@ Tepi graf di UI berlabel `KLAIM_OVERLAY` / `KONTROL` / `IKATAN` agar relasi tida
 
 - Hotspot = kandidat termal; bisa api kecil, industri, atau false positive.
 - Resolusi VIIRS (~375 m) tidak mencerminkan batas legal konsesi.
-- Tiga platform polar-orbiting ≠ observasi kontinu setiap menit.
+- Beberapa platform polar-orbiting ≠ observasi kontinu setiap menit.
 - Tidak ada koreksi asap/awan di sisi MERATUS.
 
 ### 3.6 Cara memperbarui
@@ -217,7 +217,7 @@ Untuk tiap dari 12 perusahaan:
 
 Jenis ikatan yang diizinkan di data: `kekerabatan`, `jabatan_partai`, `peran_kampanye`, `kabinet` / koalisi — sesuai field `politicalTies[].type`.
 
-### 6.3 Framing (ADR 002)
+### 6.3 Framing
 
 Ikatan politik adalah **lensa navigasi** (filter partai, hub graf, panel Temuan), bukan bukti penyebab api. Copy UI wajib memuat disclaimer bahwa hotspot di konsesi ≠ perusahaan menyulut api.
 
@@ -272,8 +272,6 @@ Jangan mengisi poligon “dummy” yang tampak resmi.
 ---
 
 ## 8. Arsitektur penyajian data
-
-Lihat [`adr/005-build-time-frontend-composition.md`](adr/005-build-time-frontend-composition.md) dan [`adr/004-region-date-sharding.md`](adr/004-region-date-sharding.md).
 
 | File / path | Peran |
 |-------------|--------|
@@ -358,14 +356,9 @@ F. Build & deploy
 
 ## 12. Referensi internal
 
-- [`glossary.md`](glossary.md) — istilah domain
-- [`adr/001-evidence-layers.md`](adr/001-evidence-layers.md) — empat lapisan
-- [`adr/002-campaign-framing.md`](adr/002-campaign-framing.md) — lensa politik
-- [`adr/004-region-date-sharding.md`](adr/004-region-date-sharding.md) — shard hotspot nasional
-- [`adr/005-build-time-frontend-composition.md`](adr/005-build-time-frontend-composition.md) — build dashboard
-- [`adr/006-runtime-data-publication.md`](adr/006-runtime-data-publication.md) — publikasi artifact-only
-- [`adr/007-dossier-inventory-separation.md`](adr/007-dossier-inventory-separation.md) — dossier vs inventaris
-- [`../data/README.txt`](../data/README.txt) — skema file data
+- [`scripts/evidence_contracts.py`](../scripts/evidence_contracts.py) — kontrak lapisan bukti yang dapat dieksekusi
+- [`scripts/build_dashboard.py`](../scripts/build_dashboard.py) — urutan patch dashboard
+- [`scripts/validate_build.py`](../scripts/validate_build.py) — gerbang regresi CI
 
 ---
 

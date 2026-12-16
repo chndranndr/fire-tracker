@@ -25,13 +25,16 @@
       --panel: #121212;
       --line: #2a2a2a;
       --text: #d8d4cc;
-      --muted: #7a756c;
+      --muted: #b4afa5;
+      --ink: var(--text);
+      --mono: var(--font-mono);
+      --line-2: #454545;
       --amber: #e3a008;
-      --fire: #e23a14;
+      --fire: #ff7047;
       --golkar: #e3a008;
       --gerindra: #c62828;
       --ok: #6b8f71;
-      --warn: #b85c38;
+      --warn: #ff9869;
       --radius: 2px;
       --font-ui: "Saira Condensed", sans-serif;
       --font-mono: "IBM Plex Mono", monospace;
@@ -303,15 +306,9 @@
       .canvas-wrap { position: absolute; inset: 0; width: 100%; min-width: 0; height: 100%; min-height: 0; }
       #map, #graph { width: 100%; height: 100%; min-width: 0; min-height: 0; }
       .browser { position: absolute; z-index: 600; left: 0; right: 0; bottom: 0; height: 42vh; max-height: 72vh; border-right: 0; border-top: 1px solid var(--line); box-shadow: 0 -8px 24px rgba(0,0,0,0.25); transition: height 180ms ease, transform 180ms ease; }
-      .browser.sheet-collapsed { height: 58px; }
-      .browser.sheet-half { height: 42vh; }
-      .browser.sheet-expanded { height: 72vh; }
       .browser .panel-h { min-height: 40px; padding: 7px 10px 6px; }
       .browser .panel-body { overflow: auto; padding: 7px 10px 14px; }
       .browser .search { margin-bottom: 7px; padding: 7px 8px; }
-      .browser.sheet-collapsed .panel-body { display: none; }
-      .browser.sheet-collapsed .panel-h::after { content: "⌃"; color: var(--amber); font-size: 15px; }
-      .browser.sheet-half .panel-h::after, .browser.sheet-expanded .panel-h::after { content: "⌄"; color: var(--amber); font-size: 15px; }
       .browser .filter-disclosure { margin-bottom: 10px; }
       .browser .layer-toggles { margin-bottom: 10px; }
       .browser .temuan { display: none; }
@@ -323,7 +320,6 @@
         border-left: 0; border-top: 1px solid var(--line); box-shadow: 0 -8px 24px rgba(0,0,0,0.3); transform: translateY(105%); transition: transform 180ms ease;
       }
       .main.mobile-inspector-open .inspector { transform: translateY(0); }
-      .main.mobile-inspector-open .browser { transform: translateY(105%); }
       .inspector .panel-h { padding: 7px 10px 6px; }
       .mobile-close { display: inline-block; }
       .inspector .panel-body {
@@ -350,7 +346,7 @@
     @media (max-width: 520px) {
       .topbar { gap: 6px; padding-inline: 8px; }
       .callsign { font-size: 14px; letter-spacing: 0.1em; }
-      .topbar .stamp { font-size: 10px; }
+      .topbar .stamp { font-size: 12px; }
       .mode-toggle button { padding-inline: 8px; font-size: 12px; }
       .scrubber { padding-inline: 8px; }
       .scrubber .date-label { flex-basis: 96px; }
@@ -826,69 +822,6 @@
         flex: 0 0 auto;
       }
 
-      /* Single-line horizontally scrollable shared filter bar on mobile */
-      .shared-filter-bar {
-        display: flex;
-        align-items: center;
-        flex-wrap: nowrap !important;
-        overflow-x: auto !important;
-        -webkit-overflow-scrolling: touch;
-        gap: 6px;
-        padding: 4px 8px;
-        scrollbar-width: none;
-        white-space: nowrap;
-        height: 38px;
-        box-sizing: border-box;
-      }
-      .shared-filter-bar::-webkit-scrollbar {
-        display: none;
-      }
-      .shared-filter-group {
-        flex: 0 0 auto !important;
-        display: inline-flex;
-        align-items: center;
-        gap: 4px;
-      }
-      .shared-filter-group label {
-        font-size: 9px;
-        letter-spacing: 0.05em;
-        color: var(--muted);
-        white-space: nowrap;
-      }
-      .shared-filter-group select {
-        padding: 3px 6px;
-        font-size: 11px;
-        max-width: 140px;
-        height: 26px;
-      }
-      .filter-scope-pill,
-      .tz-badge,
-      .filter-reset-btn {
-        flex: 0 0 auto !important;
-        font-size: 10px;
-        padding: 3px 7px;
-        height: 26px;
-        display: inline-flex;
-        align-items: center;
-        white-space: nowrap;
-      }
-
-      .overview-strip {
-        position: relative;
-        top: 0;
-        left: 0;
-        right: 0;
-        padding: 6px 8px;
-        background: rgba(9, 9, 9, 0.94);
-        border-bottom: 1px solid var(--line);
-        max-height: calc(100vh - 130px);
-        overflow-y: auto;
-      }
-      .kpi-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 6px;
-      }
-
       /* Mobile Concessions View */
       .app[data-view="concessions"] .main {
         display: block;
@@ -929,9 +862,10 @@
     /* ==========================================================================
        MERATUS v2 Wave 2 (#12, #13, #14, #15): Unified Concessions & Minimal Map
        ========================================================================== */
+    .concession-explorer-controls :is(label, select) { min-width: 0; max-width: 100%; }
     .concession-explorer-controls {
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: repeat(auto-fit,minmax(min(175px,100%),1fr));
       gap: 6px;
       margin: 6px 0;
     }
@@ -974,6 +908,7 @@
       font-size: 10px;
       color: var(--muted);
     }
+    .concession-pagination[hidden] { display: none; }
     .concession-pagination {
       display: flex;
       align-items: center;
@@ -1310,6 +1245,160 @@
       }
     }
 
+
+    /* One viewport, one active workspace. Keep Leaflet in its own stacking context. */
+    .app {
+      height: 100dvh;
+      min-height: 0;
+      grid-template-rows: auto auto minmax(0, 1fr) auto;
+      overflow: hidden;
+    }
+    .topbar { padding: 8px 16px; flex-wrap: nowrap; gap: 16px; }
+    .app:not([data-view="map"]) .scrubber { display: none; }
+    .callsign { font-size: 20px; }
+    .header-state { flex: 1; flex-direction: column; gap: 2px; align-items: start; }
+    .header-state .stamp { max-width: 100%; font-size: 12px; }
+    .primary-nav button, .provenance-btn, .filter-reset-btn, .mode-toggle button,
+    .mobile-close, .concession-pagination button { min-height: 36px; font-size: 14px; }
+    :focus-visible { outline: 2px solid var(--amber); outline-offset: -2px; }
+    .shared-filter-bar {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr)) auto;
+      padding: 8px 16px;
+      gap: 12px;
+      align-items: end;
+    }
+    .shared-filter-group { display: grid; gap: 2px; grid-template-columns: minmax(0,1fr); }
+    .shared-filter-group label, .ts-control-group label { font-size: 12px; letter-spacing: .04em; }
+    .shared-filter-group select, .ts-control-group select {
+      width: 100%; max-width: none; min-width: 0; height: 36px; font-size: 14px;
+    }
+    #filter-toggle, .tz-badge, .filter-scope-pill { display: none; }
+    .main { min-width: 0; grid-template-rows: minmax(0,1fr); overflow: hidden; }
+    .main:not(.mobile-inspector-open) .inspector,
+    .app:is([data-view="overview"],[data-view="data"]) .inspector { display: none; }
+    .app[data-view="map"] .main.mobile-inspector-open {
+      grid-template-columns: minmax(0,1fr) 340px !important;
+    }
+    .app[data-view="concessions"] .main:not(.mobile-inspector-open) {
+      grid-template-columns: minmax(320px, 400px) minmax(0,1fr) !important;
+    }
+    .mobile-close { display: block; }
+    .canvas-wrap { min-width: 0; isolation: isolate; overflow: hidden; }
+    .app:is([data-view="overview"],[data-view="data"]) .canvas-wrap > :not(.overview-strip,.data-view-panel) {
+      display: none !important;
+    }
+    .overview-strip {
+      position: absolute; inset: 0; max-height: none; padding: 16px; gap: 16px; align-content: start;
+      pointer-events: auto; background: var(--bg); overflow: auto; grid-template-columns: minmax(0,1fr);
+    }
+    .kpi-grid, .overview-widgets { gap: 12px; max-width: none; }
+    .overview-widgets { grid-template-columns: minmax(0,1.2fr) minmax(0,1fr); align-items: start; }
+    .kpi-card, .overview-widget { padding: 14px; background: var(--panel); box-shadow: none; }
+    .kpi-card-head, .overview-widget-h, .kpi-card-foot { flex-wrap: wrap; }
+    .kpi-card-title, .overview-widget-h { white-space: normal; font-size: 14px; letter-spacing: .04em; }
+    .kpi-card-value { margin: 6px 0; font-size: clamp(17px,1.45vw,24px); }
+    .kpi-card-meta, .kpi-card-value.unavailable, .ts-delta-pill, .ts-chart-tooltip { font-size: 14px; line-height: 1.45; }
+    .avail-badge, .ts-delta-pill .delta-label { font-size: 11px; letter-spacing: .02em; }
+    .kpi-card-foot, .kpi-cite-btn { font-size: 12px; }
+    .kpi-cite-btn { min-height: 32px; }
+    .ts-control-group { flex: 1 1 140px; min-width: 0; }
+    .trend-svg-wrap { height: auto; overflow-x: auto; }
+    .trend-svg-wrap svg { height: auto; }
+    #overview-regional-table-wrap { overflow-x: auto; }
+    .regional-mini-table :is(th,td) { font-size: 13px; padding: 10px 6px; }
+    .data-view-grid { grid-template-columns: repeat(auto-fit,minmax(min(300px,100%),1fr)); }
+    .env-card, .provenance-drawer-body, .inspector, .ts-delta-pill { min-width: 0; overflow-wrap: anywhere; }
+    dialog.provenance-drawer {
+      inset: 0 0 0 auto; margin: 0; max-width: 100%; height: 100dvh; max-height: none;
+      transform: none; color: var(--text); padding: 0; border: 0; border-left: 1px solid var(--line);
+    }
+    dialog:not([open]) { display: none; }
+    dialog::backdrop { background: rgb(0 0 0 / 55%); }
+
+    /* Tools take space in the layout instead of obscuring map features. */
+    .app:is([data-view="map"],[data-view="concessions"]) .canvas-wrap {
+      display: flex; flex-direction: column;
+    }
+    .canvas-wrap :is(#map,#graph) { position: relative; isolation: isolate; flex: 1; min-height: 0; height: auto; order: 2; }
+    .map-tools { display: flex; justify-content: space-between; align-items: center; gap: 4px; padding: 5px 10px; }
+    .concession-explorer-controls label, .map-layer-control-h,
+    .scrubber label, #map-options .findings-banner :is(span, strong, a) {
+      font-size: 12px; letter-spacing: .03em;
+    }
+    .browser .panel-body, .browser .obj-list li > div { min-width: 0; overflow-wrap: anywhere; }
+    .browser .obj-list .hot { max-width: 14ch; white-space: normal; }
+    .concession-caveat-note, .concession-count-breakdown, .map-layer-row label { font-size: 14px; }
+    .browser .obj-list .meta, .vm-badge { font-size: 12px; }
+    .map-tools .mode-toggle { display: flex !important; margin: 0; }
+    .graph-mode :is(#layers-toggle,#focused-concession-bar) { display: none; }
+    #map-options:not([hidden]) {
+      display: grid; grid-template-columns: repeat(auto-fit,minmax(min(240px,100%),1fr));
+      gap: 8px; padding: 8px; max-height: 38%; overflow: auto; background: var(--panel);
+    }
+    #map-options > *, .focused-concession-bar {
+      position: static; max-width: none; min-width: 0; width: auto; flex-wrap: wrap;
+      box-shadow: none; backdrop-filter: none; font-size: 14px; pointer-events: auto;
+    }
+    #map-options .findings-banner { grid-column: 1/-1; }
+    #map-options .findings-banner span { white-space: normal; }
+    #map-options .findings-banner a { display: inline; }
+    .focused-concession-bar { max-height: 22%; overflow: auto; }
+    .scrubber { min-height: 46px; }
+    #time-range { min-width: 0; height: 44px; }
+    .scrubber .date-label { min-width: 0; max-width: 55%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .gnode:focus-visible circle { stroke: white; stroke-width: 3px; }
+    @media (max-width: 1100px) {
+      .kpi-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+      .overview-widgets { grid-template-columns: minmax(0,1fr); }
+    }
+    @media (max-width: 960px) {
+      .topbar { padding: 4px 10px; gap: 6px; }
+      .primary-nav button, .provenance-btn, .filter-reset-btn, .mode-toggle button, .mobile-close,
+      .concession-pagination button, .kpi-cite-btn, .shared-filter-group select, .ts-control-group select,
+      .browser :is(select, input[type="search"]), .map-layer-row label, .filter-disclosure summary { min-height: 44px; }
+      .map-layer-row label { display: flex; align-items: center; }
+      .shared-filter-bar {
+        grid-template-columns: minmax(0,1fr) minmax(0,1fr) auto; padding: 6px 10px;
+        max-height: 42dvh; overflow: auto; gap: 6px; white-space: normal;
+      }
+      .shared-filter-group { width: auto; min-width: 0; }
+      .shared-filter-group select { max-width: 100%; padding: 4px; }
+      #filter-toggle { display: block; }
+      .shared-filter-bar:not(.expanded) :is(.shared-filter-group:nth-child(n+2):nth-child(-n+4),#btn-reset-filters) { display: none; }
+      .shared-filter-group:nth-child(5), #filter-toggle { grid-row: 1; }
+      .shared-filter-group:nth-child(5) { grid-column: 2; }
+      #filter-toggle { grid-column: 3; }
+      .shared-filter-bar.expanded { grid-template-columns: repeat(2,minmax(0,1fr)) auto; }
+      .expanded .shared-filter-group:nth-child(4) { grid-column: 1/3; }
+      .app .main .inspector { inset: 0; width: 100%; height: 100%; max-height: none; transform: none; }
+      .main.mobile-inspector-open > :is(.browser,.canvas-wrap) { visibility: hidden; }
+      .app[data-view="concessions"] .main .browser { transform: none; }
+      .overview-strip { padding: 10px; gap: 10px; }
+      .map-tools { padding: 2px 6px; }
+      .inspector :is(.btn-return-list, .insp-tab-btn, summary) { min-height: 44px; }
+      .leaflet-bar a { width: 44px !important; height: 44px !important; line-height: 44px !important; }
+      .layer-toggles label { min-height: 44px; display: flex; align-items: center; }
+      .map-tools button { padding-inline: 8px; }
+      .regional-mini-table td { height: 44px; }
+      .scrubber { gap: 6px; padding-inline: 8px; }
+      .scrubber .date-label { flex: 0 0 11ch; font-size: 12px; min-width: 11ch; text-overflow: clip; }
+    }
+    @media (max-height: 500px) and (max-width: 960px) {
+      .app { overflow-y: auto; grid-template-rows: auto auto minmax(240px,1fr) auto; }
+    }
+    @media (max-width: 620px) {
+      .topbar { display: grid; grid-template-columns: 1fr auto; gap: 0; }
+      .primary-nav { grid-row: 2; grid-column: 1/-1; display: grid; grid-template-columns: repeat(4,1fr); width: 100%; }
+      .primary-nav button { padding: 4px 1px; font-size: 14px; letter-spacing: .02em; }
+      .kpi-grid { grid-template-columns: minmax(0,1fr); gap: 8px; }
+      .kpi-card, .overview-widget { padding: 12px; }
+      .kpi-card-value { font-size: clamp(17px,5.3vw,21px); }
+      .kpi-card-foot { margin-top: 6px; padding-top: 6px; }
+      .ts-control-group { flex-basis: 100%; }
+      .ts-delta-strip { grid-template-columns: minmax(0,1fr); }
+    }
+
   </style>
 </head>
 <body>
@@ -1318,25 +1407,20 @@
     Lapisan: Detection FIRMS ≠ ConcessionClaim WALHI ≠ Control ≠ PoliticalTie (ADR 001–002).
     Data: data/firms.json + data/dossiers.json + data/boundaries.geojson
   -->
-  <div class="app">
+  <div class="app" data-view="overview">
     <header class="topbar">
-      <div class="callsign">MERATUS</div>
-      <div class="stamp"><strong>SUMBER TERBUKA</strong> · Karhutla Indonesia</div>
+      <div class="callsign" title="Karhutla Indonesia · Sumber terbuka">MERATUS</div>
       <div class="header-state">
         <div class="stamp header-stats" id="header-stats">memuat data…</div>
         <div class="stamp header-freshness" id="stamp-meta">memuat status…</div>
       </div>
       <nav class="primary-nav" id="primary-nav" aria-label="Navigasi tampilan utama">
-        <button type="button" id="nav-overview" data-view="overview" class="active">Overview</button>
-        <button type="button" id="nav-map" data-view="map">Map</button>
-        <button type="button" id="nav-concessions" data-view="concessions">Concessions</button>
+        <button type="button" id="nav-overview" data-view="overview" class="active">Ringkasan</button>
+        <button type="button" id="nav-map" data-view="map">Peta</button>
+        <button type="button" id="nav-concessions" data-view="concessions">Konsesi</button>
         <button type="button" id="nav-data" data-view="data">Data</button>
       </nav>
       <button type="button" class="provenance-btn" id="btn-provenance-drawer" aria-haspopup="dialog" aria-controls="provenance-drawer">Sumber &amp; Status ⓘ</button>
-      <div class="mode-toggle" role="group" aria-label="Mode kanvas">
-        <button type="button" id="btn-map" class="active">PETA</button>
-        <button type="button" id="btn-graph">JARINGAN</button>
-      </div>
     </header>
 
     <section class="shared-filter-bar" id="shared-filter-bar" aria-label="Filter geografi dan waktu bersama">
@@ -1361,7 +1445,7 @@
       <div class="shared-filter-group">
         <label for="f-window">Periode</label>
         <select id="f-window">
-          <option value="all">Semua tanggal shard</option>
+          <option value="all">Semua tanggal</option>
           <option value="1d">1 hari (tanggal aktif)</option>
           <option value="4d">4 hari terakhir</option>
           <option value="7d">7 hari terakhir</option>
@@ -1373,6 +1457,7 @@
           <option value="">Memuat…</option>
         </select>
       </div>
+      <button type="button" class="filter-reset-btn" id="filter-toggle" aria-expanded="false" aria-controls="f-prov-shared f-kab f-window btn-reset-filters">Filter</button>
       <span class="filter-scope-pill" id="active-scope-pill">Cakupan: Indonesia</span>
       <span class="tz-badge" title="Observasi satelit memakai tanggal UTC; waktu tampil di UI dikonversi ke WIB (Asia/Jakarta, UTC+7)">UTC → WIB (UTC+7)</span>
       <button type="button" class="filter-reset-btn" id="btn-reset-filters">Reset Filter</button>
@@ -1380,13 +1465,13 @@
 
     <div class="main">
       <!-- Kiri: Temuan + browser objek -->
-      <aside class="panel browser sheet-half" aria-label="Browser dossier" id="browser-panel">
-        <div class="panel-h" id="sheet-toggle" role="button" tabindex="0" aria-expanded="true">
+      <aside class="panel browser" aria-label="Browser dossier" id="browser-panel">
+        <div class="panel-h" id="sheet-toggle">
           <span id="explorer-title">Eksplorer Konsesi &amp; Dossier</span>
           <span class="sheet-label" id="explorer-sheet-label">Memuat…</span>
         </div>
         <div class="panel-body">
-          <input class="search" id="search" type="search" placeholder="Cari operator, nomor SK/izin, komoditas, kabupaten, ID…" autocomplete="off" />
+          <input class="search" id="search" aria-label="Cari konsesi dan dossier" type="search" placeholder="Cari operator, nomor SK/izin, komoditas, kabupaten, ID…" autocomplete="off" />
           <div class="concession-explorer-controls" id="concession-explorer-controls" aria-label="Filter dan urutan eksplorer konsesi terpadu">
             <label for="f-concession-source">Sumber / Kategori
               <select id="f-concession-source">
@@ -1418,7 +1503,7 @@
           <div class="filter-primary" id="f-region-filter-wrap" style="display: none;">
             <label>Wilayah
               <select id="f-region">
-                <option value="indonesia">Indonesia · ringkasan</option>
+                <option value="indonesia">Indonesia</option>
               </select>
             </label>
           </div>
@@ -1524,7 +1609,7 @@
               <div class="kpi-card-meta" id="kpi-hotspots-meta">Memuat observasi VIIRS…</div>
               <div class="kpi-card-foot">
                 <span id="kpi-hotspots-period">NASA FIRMS VIIRS</span>
-                <button type="button" class="kpi-cite-btn" data-metric-id="firms-hotspots">Provenance ⓘ</button>
+                <button type="button" class="kpi-cite-btn" data-metric-id="firms-hotspots">Sumber ⓘ</button>
               </div>
             </article>
 
@@ -1537,7 +1622,7 @@
               <div class="kpi-card-meta" id="kpi-concessions-meta">Memuat inventaris izin publik…</div>
               <div class="kpi-card-foot">
                 <span id="kpi-concessions-period">BIG Satu Peta &amp; GFW</span>
-                <button type="button" class="kpi-cite-btn" data-metric-id="concession-inventory">Provenance ⓘ</button>
+                <button type="button" class="kpi-cite-btn" data-metric-id="concession-inventory">Sumber ⓘ</button>
               </div>
             </article>
 
@@ -1550,7 +1635,7 @@
               <div class="kpi-card-meta" id="kpi-dossiers-meta">Memuat cakupan dossier…</div>
               <div class="kpi-card-foot">
                 <span id="kpi-dossiers-period">Jan–Jul 2026</span>
-                <button type="button" class="kpi-cite-btn" data-metric-id="walhi-dossiers">Provenance ⓘ</button>
+                <button type="button" class="kpi-cite-btn" data-metric-id="walhi-dossiers">Sumber ⓘ</button>
               </div>
             </article>
 
@@ -1560,10 +1645,10 @@
                 <span class="avail-badge unavailable" id="kpi-env-badge">UNAVAILABLE</span>
               </div>
               <div class="kpi-card-value unavailable" id="kpi-env-val">DATA UNAVAILABLE</div>
-              <div class="kpi-card-meta" id="kpi-env-meta">Titik FIRMS ≠ hektar terbakar. Produk area terbakar (#20), PM2.5 stasiun (#22), &amp; BMKG (#24) belum di-ingest.</div>
+              <div class="kpi-card-meta" id="kpi-env-meta">Titik FIRMS ≠ hektar terbakar. Produk area terbakar, PM2.5 stasiun, dan BMKG belum tersedia.</div>
               <div class="kpi-card-foot">
                 <span>Tanpa angka sampel/estimasi palsu</span>
-                <button type="button" class="kpi-cite-btn" data-metric-id="burned-area">Provenance ⓘ</button>
+                <button type="button" class="kpi-cite-btn" data-metric-id="burned-area">Sumber ⓘ</button>
               </div>
             </article>
           </div>
@@ -1574,7 +1659,7 @@
                 <span id="trend-widget-title">Analitik Deret Waktu &amp; Tren Harian (#17, #18)</span>
                 <div style="display:flex;gap:6px;align-items:center">
                   <button type="button" class="filter-reset-btn" id="btn-expand-trend-chart" aria-expanded="false">Perluas ⤢</button>
-                  <button type="button" class="kpi-cite-btn" id="btn-trend-provenance" data-metric-id="firms-hotspots">Provenance ⓘ</button>
+                  <button type="button" class="kpi-cite-btn" id="btn-trend-provenance" data-metric-id="firms-hotspots">Sumber ⓘ</button>
                 </div>
               </div>
               <div class="ts-controls-bar" id="ts-controls-bar" role="group" aria-label="Kontrol grafik deret waktu">
@@ -1613,7 +1698,7 @@
             <div class="overview-widget" id="overview-regional-card">
               <div class="overview-widget-h">
                 <span>Ringkasan 7 Wilayah Logis</span>
-                <span class="mono" style="font-size:10px">Klik baris → fokus wilayah</span>
+                <span class="mono" style="font-size:12px">Klik baris → fokus wilayah</span>
               </div>
               <div id="overview-regional-table-wrap"></div>
             </div>
@@ -1622,13 +1707,21 @@
 
         <div class="data-view-panel" id="data-view-panel" aria-label="Katalog sumber data, kesegaran, dan batasan metodologi">
           <div style="max-width:1100px;margin:0 auto">
-            <h2 style="margin:0 0 6px;font-size:20px;color:var(--amber);letter-spacing:0.06em;text-transform:uppercase">Katalog Provenance, Kesegaran &amp; Status Data (Kontrak v2 #19)</h2>
+            <h2 style="margin:0 0 6px;font-size:20px;color:var(--amber);letter-spacing:0.06em;text-transform:uppercase">Sumber dan status data</h2>
             <p style="margin:0 0 12px;color:var(--muted);font-size:14px;line-height:1.45">
               Setiap metrik dan lapisan peta di MERATUS memiliki amplop metadata terstandar dengan pemisahan eksplisit antara <strong>Ketersediaan (Availability)</strong>, <strong>Asal Sumber (Provenance)</strong>, dan <strong>Status Verifikasi</strong>. Nilai <strong>0 teramati</strong> dibedakan secara ketat dari <strong>DATA UNAVAILABLE</strong>.
             </p>
             <div class="data-view-grid" id="data-view-grid"></div>
           </div>
         </div>
+        <div class="map-tools">
+          <div class="mode-toggle" role="group" aria-label="Mode kanvas">
+            <button type="button" id="btn-map" class="active">PETA</button>
+            <button type="button" id="btn-graph">JARINGAN</button>
+          </div>
+          <button type="button" class="filter-reset-btn" id="layers-toggle" aria-controls="map-options" aria-expanded="false">Lapisan &amp; legenda</button>
+        </div>
+        <div id="map-options" hidden>
         <div class="findings-banner" id="findings-banner" aria-label="Ringkasan klaim WALHI">
           <span class="eyebrow">WALHI · <span id="walhi-period">periode klaim</span></span>
           <strong id="walhi-stat">—</strong>
@@ -1637,35 +1730,30 @@
         </div>
         <div class="map-layer-control" id="map-layer-control" role="region" aria-label="Kontrol lapisan peta terpadu">
           <div class="map-layer-control-h">
-            <span>Lapisan Peta (#15)</span>
+            <span>Lapisan peta</span>
             <span class="mono" id="map-layer-scope-tag">Minimal</span>
           </div>
           <div class="map-layer-row">
-            <label><input type="checkbox" id="tog-map-firms" checked /> Hotspots (FIRMS)</label>
+            <label><input type="checkbox" id="tog-map-firms" checked /> Deteksi (FIRMS)</label>
             <span class="avail-badge fresh">NRT</span>
           </div>
           <div class="map-layer-row">
-            <label><input type="checkbox" id="tog-map-burned-area" /> Burned Area</label>
+            <label><input type="checkbox" id="tog-map-burned-area" /> Area terbakar</label>
             <span class="avail-badge unavailable">UNAVAILABLE</span>
           </div>
           <div class="map-layer-row">
-            <label><input type="checkbox" id="tog-map-concessions" /> Concessions</label>
+            <label><input type="checkbox" id="tog-map-concessions" /> Konsesi</label>
             <span class="avail-badge official">ON-DEMAND</span>
           </div>
           <div class="map-layer-row">
-            <label><input type="checkbox" id="tog-map-admin" checked /> Admin Boundaries</label>
+            <label><input type="checkbox" id="tog-map-admin" checked /> Batas wilayah</label>
             <span class="avail-badge official">7 WILAYAH</span>
           </div>
           <div class="map-layer-warn" id="burned-area-layer-warning" role="status">
-            <strong>DATA UNAVAILABLE:</strong> Produk poligon area terbakar terverifikasi belum di-ingest (#20). Deteksi titik panas satelit FIRMS bukan poligon area terbakar.
+            <strong>DATA UNAVAILABLE:</strong> Produk poligon area terbakar terverifikasi belum tersedia. Deteksi titik panas satelit FIRMS bukan poligon area terbakar.
           </div>
         </div>
 
-        <div class="focused-concession-bar" id="focused-concession-bar" role="status" aria-live="polite">
-          <span>Fokus Konsesi: <strong id="focused-concession-name">—</strong></span>
-          <button type="button" class="filter-reset-btn" id="btn-focused-concession-zoom">Zoom Poligon</button>
-          <button type="button" class="filter-reset-btn" id="btn-focused-concession-clear">Hapus Fokus ✕</button>
-        </div>
         <div class="legend" id="map-legend">
           <div><span class="fire-dot"></span>Deteksi panas satelit FIRMS (≠ area terbakar)</div>
           <div><span class="boundary-official"></span>Poligon Konsesi OFFICIAL (BIG)</div>
@@ -1673,24 +1761,30 @@
           <div><span class="boundary-approx"></span>Fokus Konsesi / Dossier Terpilih</div>
           <div><span class="boundary-none"></span>Burned Area: DATA UNAVAILABLE</div>
         </div>
+        </div>
+        <div class="focused-concession-bar" id="focused-concession-bar" role="status" aria-live="polite">
+          <span>Fokus Konsesi: <strong id="focused-concession-name">—</strong></span>
+          <button type="button" class="filter-reset-btn" id="btn-focused-concession-zoom">Zoom Poligon</button>
+          <button type="button" class="filter-reset-btn" id="btn-focused-concession-clear">Hapus Fokus ✕</button>
+        </div>
       </section>
 
       <!-- Kanan: Inspector -->
       <aside class="panel inspector" aria-label="Inspector dossier">
-        <div class="panel-h"><span>Inspector</span><button type="button" class="mobile-close" id="mobile-close-inspector">← Dossiers</button></div>
+        <div class="panel-h"><span>Inspector</span><button type="button" class="mobile-close" id="mobile-close-inspector">Tutup ✕</button></div>
         <div class="panel-body" id="inspector">
           <div class="insp-empty">Pilih cluster api, konsesi, atau node graf. Empat lapisan bukti tetap terpisah.</div>
         </div>
       </aside>
     </div>
 
-    <aside class="provenance-drawer" id="provenance-drawer" role="dialog" aria-modal="false" aria-labelledby="provenance-drawer-title">
+    <dialog class="provenance-drawer" id="provenance-drawer" aria-labelledby="provenance-drawer-title">
       <div class="provenance-drawer-head">
-        <span id="provenance-drawer-title">Sumber, Kesegaran &amp; Metodologi</span>
+        <span id="provenance-drawer-title" tabindex="-1">Sumber, Kesegaran &amp; Metodologi</span>
         <button type="button" class="filter-reset-btn" id="btn-close-provenance">Tutup ✕</button>
       </div>
       <div class="provenance-drawer-body" id="provenance-drawer-body"></div>
-    </aside>
+    </dialog>
 
     <footer class="scrubber">
       <label for="time-range">Waktu FIRMS</label>
@@ -1720,7 +1814,6 @@
     var elTimeLabel = document.getElementById("time-label");
     var elSearch = document.getElementById("search");
     var mainEl = document.querySelector(".main");
-    var browserPanel = document.getElementById("browser-panel");
 
     elHeaderStats.textContent = "MEMUAT manifest Indonesia …";
     elStamp.textContent = "memuat status…";
@@ -1774,10 +1867,9 @@
       loadJson("data/affiliated-land-holdings.json").catch(function () { return { meta: {}, people: [], holdings: [] }; }),
       loadJson("data/affiliated-land-display-centers.json").catch(function () { return { meta: {}, centers: {} }; }),
       loadJson("data/admin-index.json").catch(function () { return null; }),
-      loadJson("data/sources-manifest.json").catch(function () { return null; }),
-      loadJson("data/hotspots/history.json").catch(function () { return null; })
+      loadJson("data/sources-manifest.json").catch(function () { return null; })
     ]).then(function (pair) {
-      boot(pair[0], pair[1], pair[2], pair[3], pair[4], pair[5], pair[6], pair[7], pair[8], null, pair[9]);
+      boot(pair[0], pair[1], pair[2], pair[3], pair[4], pair[5], pair[6], pair[7], pair[8], null, null);
     }).catch(function (err) {
       elHeaderStats.textContent = "DATA ERROR";
       elStamp.textContent = "GAGAL MUAT JSON";
@@ -2203,11 +2295,11 @@
       var evaluatedIso = new Date(refMs).toISOString();
 
       var reason = usingFallback
-        ? "Menampilkan fallback SIPONGI karena shard FIRMS kosong."
+        ? "Menampilkan fallback SIPONGI karena data FIRMS kosong."
         : (isStale
           ? ("Sinkronisasi FIRMS melewati ambang kesegaran runtime (" +
              (syncAgeMinutes != null ? (syncAgeMinutes + " menit > " + thresholdMinutes + " menit") : "waktu sinkronisasi tidak diketahui") +
-             "); menampilkan shard LKG terakhir.")
+             "); menampilkan data terakhir yang berhasil dimuat.")
           : ("Sinkronisasi FIRMS sehat (" + syncAgeMinutes + " menit lalu, ambang " + thresholdMinutes + " menit)."));
 
       if (pipelineStatus && typeof pipelineStatus === "object") {
@@ -2502,7 +2594,17 @@
     function setView(viewName, skipUrlSync) {
       var valid = ["overview", "map", "concessions", "data"];
       var next = valid.indexOf(viewName) !== -1 ? viewName : "overview";
+      if (state.view !== next) {
+        closeMobileInspector();
+        setDisclosure("filter-toggle", false);
+        setDisclosure("layers-toggle", false);
+        if (state.mode === "graph") setMode("map");
+      }
       state.view = next;
+      if (next === "overview") {
+        ensureHistory();
+        if (hotspotHistory) renderOverviewTrendChart();
+      }
       var appEl = document.querySelector(".app");
       if (appEl) appEl.setAttribute("data-view", next);
       document.querySelectorAll("#primary-nav button[data-view]").forEach(function (btn) {
@@ -2514,8 +2616,10 @@
         renderDataCatalogView();
       }
       if (typeof map !== "undefined" && map) {
-        setTimeout(function () { map.invalidateSize(); }, 60);
-        setTimeout(function () { map.invalidateSize(); }, 200);
+        if (map.getContainer().clientWidth) {
+          map.invalidateSize({animate: false});
+          if (pendingRegionFocus) focusRegion(pendingRegionFocus);
+        }
       }
       if (!skipUrlSync) syncUrlQuery();
     }
@@ -2633,7 +2737,7 @@
         deltaText = " · jeda tanggal sebelum " + curDate;
       }
       if (hValEl) {
-        hValEl.textContent = (state.window === "1d" ? dayCount : windowTotal).toLocaleString("id-ID") + " deteksi";
+        hValEl.textContent = (state.window === "1d" ? dayCount : windowTotal).toLocaleString("id-ID") + " deteksi" + (winDates.length > 1 ? " / " + winDates.length + " hari" : "");
         hValEl.className = "kpi-card-value fire";
       }
       if (hBadgeEl) {
@@ -2641,13 +2745,13 @@
         var scopeSuffix = state.kab ? " · KAB" : (state.prov ? " · PROV" : "");
         hBadgeEl.textContent = usingFallback
           ? "FALLBACK SIPONGI"
-          : (isStale ? ("STALE (LKG)" + scopeSuffix) : (dayCount === 0 ? ("OBSERVED 0" + scopeSuffix) : ("FRESH · NRT" + scopeSuffix)));
+          : (isStale ? ("DATA LAMA" + scopeSuffix) : (dayCount === 0 ? ("OBSERVED 0" + scopeSuffix) : ("FRESH · NRT" + scopeSuffix)));
         hBadgeEl.className = "avail-badge " + badgeState;
       }
       if (hMetaEl) {
         var scopeLabel = state.kab ? ("Kab. " + state.kab) : (state.prov ? ("Prov. " + state.prov) : ((regionById[state.region] || {}).label || "Indonesia"));
-        hMetaEl.textContent = scopeLabel + " (" + (curDate || "—") + "): " + dayCount.toLocaleString("id-ID") + deltaText +
-          (freshness.syncAgeMinutes != null ? " · sinkron " + freshness.syncAgeMinutes + "m lalu" : " · S-NPP, NOAA-20, NOAA-21");
+        hMetaEl.textContent = scopeLabel + " · Harian " + (curDate || "—") + ": " + dayCount.toLocaleString("id-ID") + deltaText +
+          (freshness.syncAgeMinutes != null ? " · sinkron " + (freshness.syncAgeMinutes >= 1440 ? Math.floor(freshness.syncAgeMinutes / 1440) + " hari" : freshness.syncAgeMinutes + " menit") + " lalu" : " · S-NPP, NOAA-20, NOAA-21");
       }
       if (hPeriodEl) {
         hPeriodEl.textContent = winDates.length > 1
@@ -2724,6 +2828,10 @@
       var cap = document.getElementById("overview-trend-caption");
       var titleEl = document.getElementById("trend-widget-title");
       if (!wrap) return;
+      if (typeof historyPending !== "undefined" && historyPending && state.tsMetric === "firms-hotspots") {
+        wrap.textContent = "Memuat riwayat deteksi…";
+        return;
+      }
       var seriesEnv = buildTypedTimeSeriesForView(state.tsMetric || 'firms-hotspots');
       if (titleEl) titleEl.textContent = seriesEnv.title + ' · ' + ((seriesEnv.coverage && seriesEnv.coverage.scopeLabel) || 'Indonesia');
       renderReusableTimeSeriesChart(wrap, seriesEnv);
@@ -2765,13 +2873,23 @@
         var stroke = isCurrent ? "#e3a008" : "none";
         return '<g class="trend-bar" data-date="' + escapeHtml(item.date) + '" style="cursor:pointer">' +
           '<rect x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + barW + '" height="' + bh + '" fill="' + fill + '" stroke="' + stroke + '" stroke-width="1" rx="1"/>' +
-          '<text x="' + (x + barW / 2).toFixed(1) + '" y="' + (y - 3).toFixed(1) + '" fill="#d8d4cc" font-family="IBM Plex Mono, monospace" font-size="9" text-anchor="middle">' + item.count.toLocaleString("id-ID") + '</text>' +
-          '<text x="' + (x + barW / 2).toFixed(1) + '" y="' + (h - 4) + '" fill="' + (isCurrent ? "#e3a008" : "#7a756c") + '" font-family="IBM Plex Mono, monospace" font-size="9" text-anchor="middle">' + escapeHtml(item.date.slice(5)) + '</text>' +
+          '<text x="' + (x + barW / 2).toFixed(1) + '" y="' + (y - 3).toFixed(1) + '" fill="#d8d4cc" font-family="IBM Plex Mono, monospace" font-size="11" text-anchor="middle">' + item.count.toLocaleString("id-ID") + '</text>' +
+          '<text x="' + (x + barW / 2).toFixed(1) + '" y="' + (h - 4) + '" fill="' + (isCurrent ? "#e3a008" : "#7a756c") + '" font-family="IBM Plex Mono, monospace" font-size="11" text-anchor="middle">' + escapeHtml(item.date.slice(5)) + '</text>' +
         '</g>';
       }).join("");
 
       wrap.innerHTML = '<svg viewBox="0 0 ' + w + ' ' + h + '" role="img" aria-label="Grafik tren harian deteksi panas FIRMS">' + bars + '</svg>';
       wrap.querySelectorAll(".trend-bar").forEach(function (g) {
+        if (!["company", "party", "person", "group", "detection"].includes(g.dataset.type)) return;
+        g.setAttribute("tabindex", "0");
+        g.setAttribute("role", "button");
+        g.setAttribute("aria-label", g.querySelector("text").textContent);
+        g.addEventListener("keydown", function (event) {
+          if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            g.dispatchEvent(new MouseEvent("click"));
+          }
+        });
         g.addEventListener("click", function () {
           var clickedDate = g.getAttribute("data-date");
           var idx = (state.dates || []).indexOf(clickedDate);
@@ -2895,7 +3013,7 @@
       evaluateFirmsFreshnessRuntime();
       var metrics = (sourcesManifest && sourcesManifest.metrics) ? sourcesManifest.metrics : {};
       if (metricId && metrics[metricId]) {
-        if (title) title.textContent = "Provenance · " + metrics[metricId].title;
+        if (title) title.textContent = "Sumber · " + metrics[metricId].title;
         body.innerHTML = renderMetricEnvelopeHtml(metrics[metricId]) +
           '<div style="margin-top:12px"><button type="button" class="filter-reset-btn" id="btn-show-all-envelopes">Lihat Semua Sumber Data (8)</button></div>';
         var allBtn = document.getElementById("btn-show-all-envelopes");
@@ -2907,12 +3025,14 @@
         var keys = Object.keys(metrics);
         body.innerHTML = keys.map(function (k) { return renderMetricEnvelopeHtml(metrics[k]); }).join("");
       }
-      drawer.classList.add("open");
+      if (!drawer.open) drawer.showModal();
+      body.scrollTop = 0;
+      title.focus();
     }
 
     function closeProvenanceDrawer() {
       var drawer = document.getElementById("provenance-drawer");
-      if (drawer) drawer.classList.remove("open");
+      if (drawer && drawer.open) drawer.close();
     }
 
     adminIndex = adminIndexPayload;
@@ -3052,21 +3172,21 @@
             sourceName: "Produk Burned Area Independen (Pending #20)",
             units: "ha",
             granularity: "day",
-            reason: "Produk poligon/raster area terbakar independen (#20/#21) belum di-ingest. Titik panas FIRMS tidak pernah dikonversi menjadi hektar terbakar."
+            reason: "Produk poligon/raster area terbakar independen (#20/#21) belum tersedia. Titik panas FIRMS tidak pernah dikonversi menjadi hektar terbakar."
           },
           "air-quality-pm25": {
             title: "Konsentrasi PM2.5 Berbasis Stasiun (ISPU / OpenAQ)",
             sourceName: "Stasiun Kualitas Udara ISPU/KLHK & OpenAQ (Pending #22)",
             units: "µg/m³",
             granularity: "hour",
-            reason: "Observasi PM2.5 berbasis stasiun (#22/#23) belum di-ingest. Kualitas udara terikat pada titik stasiun pengukuran, bukan rata-rata pulau."
+            reason: "Observasi PM2.5 berbasis stasiun (#22/#23) belum tersedia. Kualitas udara terikat pada titik stasiun pengukuran, bukan rata-rata pulau."
           },
           "kemenkes-ispa": {
             title: "Laporan Kasus ISPA Mingguan (Surveilans Kesehatan)",
             sourceName: "Surveilans ISPA Kemenkes/Dinkes (Pending #26)",
             units: "cases",
             granularity: "week",
-            reason: "Data surveilans ISPA mingguan/bulanan (#26/#27) belum di-ingest. Frekuensi mingguan asli sumber dipertahankan tanpa interpolasi kurva harian."
+            reason: "Data surveilans ISPA mingguan/bulanan (#26/#27) belum tersedia. Frekuensi mingguan asli sumber dipertahankan tanpa interpolasi kurva harian."
           }
         };
         var sp = specs[mId] || specs["burned-area"];
@@ -3453,19 +3573,19 @@
           var dodHtml = dod
             ? ('<div class="ts-delta-pill"><span class="delta-label">Perubahan Hari Penuh (' + escapeHtml(dod.currentDate + " vs " + dod.previousDate) + ')</span>' +
                '<span class="delta-val' + dodClass + '">' + escapeHtml(formatDeltaBadgeText(dod)) + '</span>' +
-               '<div style="font-size:10px;color:var(--muted)">' + (dod.current != null ? Number(dod.current).toLocaleString("id-ID") : "—") + ' vs ' + (dod.previous != null ? Number(dod.previous).toLocaleString("id-ID") : "GAP") + ' ' + escapeHtml(seriesEnvelope.units) + '</div></div>')
+               '<div style="font-size:12px;color:var(--muted)">' + (dod.current != null ? Number(dod.current).toLocaleString("id-ID") : "—") + ' vs ' + (dod.previous != null ? Number(dod.previous).toLocaleString("id-ID") : "Jeda") + ' ' + escapeHtml(seriesEnvelope.units) + '</div></div>')
             : '<div class="ts-delta-pill"><span class="delta-label">Perubahan Hari Penuh</span><span class="delta-val">Membutuhkan ≥2 hari penuh berurutan</span></div>';
 
           var todHtml = tod
             ? ('<div class="ts-delta-pill"><span class="delta-label">Jam-yang-Sama s/d ' + escapeHtml(tod.cutoffTime) + ' (' + escapeHtml(tod.currentDate + " vs " + tod.previousDate) + ')</span>' +
                '<span class="delta-val' + todClass + '">' + escapeHtml(formatDeltaBadgeText(tod)) + '</span>' +
-               '<div style="font-size:10px;color:var(--muted)">' + (tod.current != null ? Number(tod.current).toLocaleString("id-ID") : "—") + ' vs ' + (tod.previous != null ? Number(tod.previous).toLocaleString("id-ID") : "GAP") + ' · Status hari terbaru: ' + escapeHtml(String(tod.latestDayStatus || "").toUpperCase()) + '</div></div>')
+               '<div style="font-size:12px;color:var(--muted)">' + (tod.current != null ? Number(tod.current).toLocaleString("id-ID") : "—") + ' vs ' + (tod.previous != null ? Number(tod.previous).toLocaleString("id-ID") : "Jeda") + ' · Status hari terbaru: ' + escapeHtml(String(tod.latestDayStatus || "").toUpperCase()) + '</div></div>')
             : '';
 
           var syncHtml =
             '<div class="ts-delta-pill"><span class="delta-label">Kesegaran &amp; Cakupan (' + escapeHtml(seriesEnvelope.timezone || "UTC") + ')</span>' +
             '<span class="delta-val">' + escapeHtml(String(cov.completeness || "complete").toUpperCase()) + ' · ' + escapeHtml(grainText) + '</span>' +
-            '<div style="font-size:10px;color:var(--muted)">Obs terbaru: ' + escapeHtml(seriesEnvelope.newestObservationAt || "—") + ' · Sync: ' + escapeHtml(seriesEnvelope.updatedAt || "—") + '</div></div>';
+            '<div style="font-size:12px;color:var(--muted)">Obs terbaru: ' + escapeHtml(seriesEnvelope.newestObservationAt || "—") + ' · Sync: ' + escapeHtml(seriesEnvelope.updatedAt || "—") + '</div></div>';
 
           deltaStripEl.innerHTML = dodHtml + todHtml + syncHtml;
         }
@@ -3476,7 +3596,7 @@
           '<div style="padding:18px 12px;color:var(--muted);font-family:var(--mono);font-size:12px;border:1px dashed var(--line-2);border-radius:4px">' +
             '<strong style="color:var(--ink)">DATA UNAVAILABLE · ' + escapeHtml(seriesEnvelope.title) + '</strong><br/>' +
             escapeHtml(cov.reason || "Deret waktu belum tersedia untuk cakupan/metrik ini.") +
-            '<br/><span style="font-size:10px">Grain sumber: ' + escapeHtml(grainText) + ' · Unit: ' + escapeHtml(seriesEnvelope.units) + ' · Tidak ada kurva harian hasil interpolasi/fabrikasi.</span>' +
+            '<br/><span style="font-size:12px">Grain sumber: ' + escapeHtml(grainText) + ' · Unit: ' + escapeHtml(seriesEnvelope.units) + ' · Tidak ada kurva harian hasil interpolasi/fabrikasi.</span>' +
           '</div>';
         if (tooltipEl) {
           tooltipEl.innerHTML =
@@ -3489,7 +3609,7 @@
       var pts = seriesEnvelope.points;
       var validVals = pts.filter(function (p) { return p.value != null && isFinite(p.value); }).map(function (p) { return Number(p.value); });
       var maxVal = Math.max.apply(null, validVals.concat([1]));
-      var w = 540;
+      var w = Math.max(300, Math.min(640, containerEl.clientWidth || 540), pts.length * 48 + 60);
       var h = 152;
       var padL = 46;
       var padR = 14;
@@ -3507,8 +3627,8 @@
           return (
             '<g class="ts-bar-group" tabindex="0" role="graphics-symbol" data-pt-idx="' + idx + '" aria-label="' + escapeHtml(pt.label + ': GAP / data tidak tersedia') + '" style="cursor:pointer">' +
               '<rect x="' + x.toFixed(1) + '" y="' + padT + '" width="' + barW.toFixed(1) + '" height="' + plotH + '" fill="none" stroke="#5a564f" stroke-dasharray="3 3" rx="2" />' +
-              '<text x="' + (x + barW / 2).toFixed(1) + '" y="' + (padT + plotH / 2).toFixed(1) + '" text-anchor="middle" fill="#7a756c" font-family="IBM Plex Mono" font-size="8">GAP</text>' +
-              '<text x="' + (x + barW / 2).toFixed(1) + '" y="' + (h - 8) + '" text-anchor="middle" fill="#9a968e" font-family="IBM Plex Mono" font-size="9">' + escapeHtml(shortLabel) + '</text>' +
+              '<text x="' + (x + barW / 2).toFixed(1) + '" y="' + (padT + plotH / 2).toFixed(1) + '" text-anchor="middle" fill="var(--muted)" font-family="IBM Plex Mono" font-size="11">Jeda</text>' +
+              '<text x="' + (x + barW / 2).toFixed(1) + '" y="' + (h - 8) + '" text-anchor="middle" fill="#9a968e" font-family="IBM Plex Mono" font-size="11">' + escapeHtml(shortLabel) + '</text>' +
             '</g>'
           );
         }
@@ -3529,19 +3649,19 @@
             '<rect x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + barW.toFixed(1) + '" height="' + barH.toFixed(1) + '" fill="' + fill + '" rx="2" ' +
               (isPartial ? 'stroke="#ffffff" stroke-dasharray="2 2" stroke-width="1"' : '') + ' />' +
             (pts.length <= 14
-              ? '<text x="' + (x + barW / 2).toFixed(1) + '" y="' + Math.max(11, y - 4).toFixed(1) + '" text-anchor="middle" fill="#ece8df" font-family="IBM Plex Mono" font-size="9">' + escapeHtml(valStr) + '</text>'
+              ? '<text x="' + (x + barW / 2).toFixed(1) + '" y="' + Math.max(11, y - 4).toFixed(1) + '" text-anchor="middle" fill="#ece8df" font-family="IBM Plex Mono" font-size="11">' + escapeHtml(valStr) + '</text>'
               : '') +
-            '<text x="' + (x + barW / 2).toFixed(1) + '" y="' + (h - 8) + '" text-anchor="middle" fill="' + (isSelected ? "#e3a008" : "#9a968e") + '" font-family="IBM Plex Mono" font-size="9">' + escapeHtml(shortLabel + (isPartial ? "*" : "")) + '</text>' +
+            '<text x="' + (x + barW / 2).toFixed(1) + '" y="' + (h - 8) + '" text-anchor="middle" fill="' + (isSelected ? "#e3a008" : "#9a968e") + '" font-family="IBM Plex Mono" font-size="11">' + escapeHtml(shortLabel + (isPartial ? "*" : "")) + '</text>' +
           '</g>'
         );
       }).join("");
 
       containerEl.innerHTML =
-        '<svg viewBox="0 0 ' + w + ' ' + h + '" role="img" aria-label="' + escapeHtml(seriesEnvelope.title) + '">' +
+        '<svg style="min-width:' + (pts.length * 48 + 60) + 'px" viewBox="0 0 ' + w + ' ' + h + '" role="img" aria-label="' + escapeHtml(seriesEnvelope.title) + '">' +
           '<line x1="' + padL + '" y1="' + padT + '" x2="' + (w - padR) + '" y2="' + padT + '" stroke="#232325" stroke-dasharray="2 3" />' +
           '<line x1="' + padL + '" y1="' + (padT + plotH) + '" x2="' + (w - padR) + '" y2="' + (padT + plotH) + '" stroke="#2f2f33" />' +
-          '<text x="4" y="' + (padT + 8) + '" fill="#9a968e" font-family="IBM Plex Mono" font-size="9">' + maxVal.toLocaleString("id-ID") + '</text>' +
-          '<text x="4" y="' + (padT + plotH) + '" fill="#9a968e" font-family="IBM Plex Mono" font-size="9">0</text>' +
+          '<text x="4" y="' + (padT + 8) + '" fill="#9a968e" font-family="IBM Plex Mono" font-size="11">' + maxVal.toLocaleString("id-ID") + '</text>' +
+          '<text x="4" y="' + (padT + plotH) + '" fill="#9a968e" font-family="IBM Plex Mono" font-size="11">0</text>' +
           barsSvg +
         '</svg>';
 
@@ -3591,6 +3711,18 @@
     hotspotHistory = hotspotHistoryPayload;
     window.hotspotHistory = hotspotHistoryPayload;
     evaluateFirmsFreshnessRuntime();
+    var historyPending = false;
+    function ensureHistory() {
+      if (hotspotHistory || historyPending) return;
+      historyPending = true;
+      loadJson("data/hotspots/history.json").catch(function () { return null; }).then(function (history) {
+        historyPending = false;
+        hotspotHistory = window.hotspotHistory = history;
+        renderOverviewKpisAndWidgets();
+        if (!history) document.getElementById("overview-trend-caption").textContent =
+          "Riwayat belum tersedia. Buka kembali Ringkasan untuk mencoba lagi.";
+      });
+    }
     var concessionInventoryRequest = 0;
     var regionRequest = 0;
     var hotspotRequest = 0;
@@ -3672,19 +3804,14 @@
     }
 
     function renderDatasetState() {
-      var count = firmsMeta && firmsMeta.count != null ? firmsMeta.count : firms.length;
-      var mapped = dossiers.filter(function (d) { return (boundaryById[d.id] || []).length > 0; }).length;
       var scopeLabel = state.region === "indonesia" ? "Indonesia" : ((regionById[state.region] || {}).label || state.region);
-      var holdingCount = state.region === "kalimantan" ? landHoldings.length : 0;
-      var inventoryCount = currentConcessionInventoryManifest && currentConcessionInventoryManifest.count != null ? Number(currentConcessionInventoryManifest.count) : 0;
-      elHeaderStats.textContent = count.toLocaleString("id-ID") + " FIRMS detections · " + scopeLabel + " · " + inventoryCount.toLocaleString("id-ID") + " concession records · " + dossiers.length + " dossiers · " + holdingCount + " affiliated land holdings · " + mapped + "/" + dossiers.length + " boundaries mapped";
-
+      elHeaderStats.textContent = scopeLabel + " · " + (currentDate() || "Tanggal belum tersedia") + " UTC";
       var newest = firmsMeta && firmsMeta.newestDetectionUtc
         ? new Date(firmsMeta.newestDetectionUtc)
         : latestDetectionDate(firms);
       var syncValue = firmsMeta && (firmsMeta.lastSuccessfulSync || firmsMeta.fetched);
       var sourceName = usingFallback ? "SIPONGI fallback" : ((hotspotsManifest.meta && hotspotsManifest.meta.bootstrap) ? "FIRMS bootstrap" : "NASA FIRMS NRT");
-      var status = usingFallback ? "fallback" : (pipelineStatus && (pipelineStatus.pipelineStatus === "stale" || pipelineStatus.stale === true)
+      var status = usingFallback ? "fallback" : (evaluateFirmsFreshnessRuntime().stale || (pipelineStatus && (pipelineStatus.pipelineStatus === "stale" || pipelineStatus.stale === true))
         ? "stale"
         : (firmsMeta && (firmsMeta.pipelineStatus === "stale" || firmsMeta.stale === true) ? "stale" : "healthy"));
       var syncText = syncValue && String(syncValue).indexOf("T") !== -1
@@ -3698,7 +3825,10 @@
         : "";
       elStamp.dataset.status = status;
       elStamp.title = (pipelineStatus && pipelineStatus.error) || (firmsMeta && firmsMeta.error) || "Pipeline sync and satellite-observation age are tracked separately.";
-      elStamp.textContent = (status === "stale" ? "DATA PIPELINE STALE · " : "") + sourceName + " · " + syncText + staleSync + newestText;
+      elStamp.title += " · " + syncText + staleSync + newestText;
+      elStamp.textContent = (status === "stale" ? "Data lama · " : "") + sourceName + " · " + syncText;
+      var extraFilters = [state.prov, state.kab, state.window !== "all" && state.window].filter(Boolean).length;
+      document.getElementById("filter-toggle").textContent = "Filter" + (extraFilters ? " (" + extraFilters + ")" : "");
 
       syncSharedFilterControls();
       renderOverviewKpisAndWidgets();
@@ -3753,8 +3883,7 @@
       inspectorTab: "summary",
       tsMetric: "firms-hotspots",
       tsAggMode: "incremental",
-      tsTimezone: "UTC",
-      sheetState: "half"
+      tsTimezone: "UTC"
     };
 
     function regionManifestEntry(regionId) {
@@ -3825,7 +3954,7 @@
 
     function populateRegionSelector() {
       var select = document.getElementById("f-region");
-      select.innerHTML = '<option value="indonesia">Indonesia · ringkasan</option>' + regions.map(function (region) {
+      select.innerHTML = '<option value="indonesia">Indonesia</option>' + regions.map(function (region) {
         return '<option value="' + escapeHtml(region.id) + '">' + escapeHtml(region.label) + '</option>';
       }).join("");
       select.value = state.region;
@@ -4008,7 +4137,7 @@
           '<dt>Valid to</dt><dd>' + escapeHtml(p.validTo || "—") + '</dd>' +
           '<dt>Source record</dt><dd>' + escapeHtml(p.sourceRecordId || "—") + '</dd>' +
         '</dl></div></details>' +
-        '<details class="details-section" open><summary>Provenance</summary><div class="section-content"><p style="font-size:13px;line-height:1.4">' + source + '</p>' +
+        '<details class="details-section" open><summary>Sumber</summary><div class="section-content"><p style="font-size:13px;line-height:1.4">' + source + '</p>' +
           '<p style="font-size:12px;color:var(--muted)">Geometry disederhanakan untuk tampilan web. Untuk batas/izin otoritatif, periksa record sumber.</p></div></details>' +
         dossierLink + caveat +
         '<div class="caveat"><strong>NO FIRE ATTRIBUTION</strong><br/>Keberadaan hotspot di dalam atau dekat polygon konsesi adalah konteks spasial saja. Dataset ini tidak menyatakan operator menyebabkan kebakaran, melakukan pelanggaran, atau memiliki afiliasi politik tertentu.</div>';
@@ -4295,8 +4424,8 @@
           bbox: dBbox,
           centroid: dCentroid,
           hasGeometry: !!dBbox,
-          geometryProcessing: dBbox ? "Batas poligon dossier kurasi terpisah dari shard inventaris" : "Fallback centroid lokasi kasar",
-          coverageCaveat: "Dossier ini tidak memiliki kecocokan ID yang terverifikasi di shard inventaris publik BIG/GFW, sehingga dipertahankan sebagai entri independen tanpa penggabungan paksa.",
+          geometryProcessing: dBbox ? "Batas poligon dossier kurasi terpisah dari data inventaris" : "Fallback centroid lokasi kasar",
+          coverageCaveat: "Dossier ini tidak memiliki kecocokan ID yang terverifikasi di data inventaris publik BIG/GFW, sehingga dipertahankan sebagai entri independen tanpa penggabungan paksa.",
           walhiHotspots: d.walhiHotspots != null ? Number(d.walhiHotspots) : null,
           uboStatus: String(d.uboStatus || "UNKNOWN")
         };
@@ -4771,7 +4900,7 @@
         }
         var geomExplain = row.hasGeometry
           ? ("Poligon tersedia (" + escapeHtml(row.geometryProcessing || "disederhanakan untuk tampilan web") + "). Bounding box: [" + row.bbox.join(", ") + "].")
-          : "Geometri poligon TIDAK TERSEDIA untuk entri ini pada shard inventaris; peta menggunakan titik centroid lokasi kasar.";
+          : "Geometri poligon TIDAK TERSEDIA untuk entri ini pada data inventaris; peta menggunakan titik centroid lokasi kasar.";
 
         paneHtml =
           '<div id="insp-pane-map" role="tabpanel">' +
@@ -4829,7 +4958,7 @@
             '</div>' +
             '<div class="caveat" style="border-color:var(--amber)"><strong>Basis Pencocokan Dossier (#12):</strong> ' +
               (row.recordKind === "dossier-only"
-                ? "Dossier kurasi independen (belum memiliki padanan ID terverifikasi pada shard inventaris BIG/GFW)."
+                ? "Dossier kurasi independen (belum memiliki padanan ID terverifikasi pada data inventaris BIG/GFW)."
                 : ("Terhubung melalui ID terverifikasi ke rekor inventaris " + escapeHtml(row.inventoryId) + ".")) +
             '</div>' +
             '<details class="details-section" open><summary>Kontrol Korporasi &amp; UBO</summary><div class="section-content"><p style="margin:0 0 8px;font-size:13px;line-height:1.4">' + escapeHtml(controls.summary || "Ringkasan kontrol belum tersedia.") + '</p>' + personsHtml + '</div></details>' +
@@ -4853,7 +4982,7 @@
       if (returnBtn) {
         returnBtn.addEventListener("click", function () {
           closeMobileInspector();
-          if (state.view !== "concessions" && state.view !== "map") {
+          if (state.view !== "concessions") {
             setView("concessions");
           }
           var searchEl = document.getElementById("search");
@@ -4864,13 +4993,16 @@
       elInsp.querySelectorAll("button[data-insp-tab]").forEach(function (btn) {
         btn.addEventListener("click", function () {
           showUnifiedConcessionDetail(viewModelId, btn.getAttribute("data-insp-tab"));
+          elInsp.querySelector('[aria-selected="true"]').focus();
         });
       });
 
       var focusBtn = document.getElementById("btn-inspector-focus-map");
       if (focusBtn) {
         focusBtn.addEventListener("click", function () {
+          closeMobileInspector();
           if (state.view !== "map") setView("map");
+          if (state.mode !== "map") setMode("map");
           renderFocusedConcessionOnMap(row);
           zoomToConcessionViewModel(row);
         });
@@ -4904,7 +5036,15 @@
       rebuildBoundaryIndex(payload && payload.boundaries ? payload.boundaries : null);
     }
 
+    // Leaflet cannot fit geographic bounds against a hidden (zero-size) canvas.
+    var pendingRegionFocus = null;
     function focusRegion(regionId) {
+      if (!map.getContainer().clientWidth || !map.getContainer().clientHeight) {
+        pendingRegionFocus = regionId;
+        return;
+      }
+      pendingRegionFocus = null;
+      map.invalidateSize({animate: false});
       programmaticMapMove = true;
       if (regionId === "indonesia") {
         map.fitBounds([[-11.5, 94.5], [6.5, 141.5]], { padding: [12, 12], animate: false });
@@ -4932,6 +5072,7 @@
       if (regionId !== "indonesia" && !regionById[regionId]) return Promise.resolve();
       var token = ++regionRequest;
       ++hotspotRequest;
+      closeMobileInspector();
       state.region = regionId;
       document.getElementById("f-region").value = regionId;
       configureDates(regionId, preferredDate || currentDate());
@@ -5030,23 +5171,25 @@
         });
       }
 
+      var nationalPending = state.region === "indonesia" && !unifiedConcessionCache["__indonesia__"];
       var pool = activeUnifiedConcessionPool();
       var qRes = queryUnifiedConcessionViewModels(pool.rows);
       state.concessionPage = qRes.page;
 
       elDossierCount.textContent = qRes.totalFiltered.toLocaleString("id-ID") + " / " + pool.stats.totalUnifiedCount.toLocaleString("id-ID");
+      if (nationalPending) elDossierCount.textContent = "Belum dimuat";
       if (elSheetLabel) {
-        elSheetLabel.textContent = qRes.totalFiltered.toLocaleString("id-ID") + " konsesi";
+        elSheetLabel.textContent = nationalPending ? "Belum dimuat" : qRes.totalFiltered.toLocaleString("id-ID") + " konsesi";
       }
 
       if (headlineEl) {
-        if (state.region === "indonesia" && !unifiedConcessionCache["__indonesia__"]) {
-          var natDedup = (adminIndex && adminIndex.nationalConcessions) ? adminIndex.nationalConcessions.deduplicatedCount : 7265;
-          var natRaw = (adminIndex && adminIndex.nationalConcessions) ? adminIndex.nationalConcessions.rawCount : 7265;
-          headlineEl.innerHTML =
-            'Menampilkan <strong>' + qRes.totalFiltered.toLocaleString("id-ID") + '</strong> dossier kurasi nasional · ' +
-            'Tersedia <strong>' + Number(natDedup).toLocaleString("id-ID") + '</strong> konsesi terdeduplikasi (' + Number(natRaw).toLocaleString("id-ID") + ' rekor sumber) di 7 wilayah. ' +
-            '<button type="button" class="filter-reset-btn" id="btn-load-national-concessions" style="margin-top:4px">Muat Semua ' + Number(natDedup).toLocaleString("id-ID") + ' Konsesi Nasional</button>';
+        if (nationalPending) {
+          var national = adminIndex && adminIndex.nationalConcessions;
+          var available = national && national.deduplicatedCount != null
+            ? "Tersedia " + Number(national.deduplicatedCount).toLocaleString("id-ID") + " konsesi di 7 wilayah. "
+            : "";
+          headlineEl.innerHTML = available + "Pilih wilayah atau muat inventaris nasional." +
+            '<button type="button" class="filter-reset-btn" id="btn-load-national-concessions" style="margin-top:4px">Muat konsesi nasional</button>';
           var loadNatBtn = document.getElementById("btn-load-national-concessions");
           if (loadNatBtn) {
             loadNatBtn.addEventListener("click", function () {
@@ -5098,6 +5241,11 @@
       if (prevBtn) prevBtn.disabled = qRes.page <= 1;
       if (nextBtn) nextBtn.disabled = qRes.page >= qRes.totalPages;
 
+      document.getElementById("concession-pagination").hidden = nationalPending;
+      if (nationalPending && !qRes.items.length) {
+        elList.innerHTML = "";
+        return;
+      }
       if (!qRes.items.length) {
         elList.innerHTML = '<li class="insp-empty" style="cursor:default">Tidak ada konsesi atau dossier yang cocok dengan filter aktif. (0 hasil cocok ≠ 0 konsesi di lapangan).</li>';
         return;
@@ -5123,7 +5271,7 @@
           : ('<div class="hot" style="color:var(--muted);font-size:11px"><span class="claim-label">' + escapeHtml(row.subtype) + '</span>' + (row.permitNumber ? escapeHtml(row.permitNumber.slice(0, 16)) : "Inventaris") + '</div>');
 
         return (
-          '<li class="' + sel + '" data-vm-id="' + escapeHtml(row.viewModelId) + '"' + (row.linkedDossierId ? (' data-id="' + escapeHtml(row.linkedDossierId) + '"') : '') + '>' +
+          '<li role="button" tabindex="0" class="' + sel + '" data-vm-id="' + escapeHtml(row.viewModelId) + '"' + (row.linkedDossierId ? (' data-id="' + escapeHtml(row.linkedDossierId) + '"') : '') + '>' +
             '<div>' +
               '<div class="name">' + escapeHtml(row.name) + '</div>' +
               '<div class="meta">' + escapeHtml(row.sector) + ' · ' + escapeHtml(row.locationText || row.region) + escapeHtml(areaMeta) + '</div>' +
@@ -5168,27 +5316,21 @@
     }
 
     function openMobileInspector() {
-      if (window.matchMedia && window.matchMedia("(max-width: 960px)").matches) {
+      if (!mainEl.classList.contains("mobile-inspector-open")) {
         mainEl.classList.add("mobile-inspector-open");
+        elInsp.scrollTop = 0;
+        document.getElementById("mobile-close-inspector").focus({preventScroll: true});
       }
     }
 
     function closeMobileInspector() {
+      var returnFocus = mainEl.querySelector(".inspector").contains(document.activeElement);
       mainEl.classList.remove("mobile-inspector-open");
-      if (browserPanel) browserPanel.classList.remove("sheet-collapsed", "sheet-expanded");
-      if (browserPanel) browserPanel.classList.add("sheet-half");
-      state.sheetState = "half";
-    }
-
-    function cycleSheet() {
-      if (!browserPanel || !(window.matchMedia && window.matchMedia("(max-width: 960px)").matches)) return;
-      var next = state.sheetState === "collapsed" ? "half" : state.sheetState === "half" ? "expanded" : "collapsed";
-      browserPanel.classList.remove("sheet-collapsed", "sheet-half", "sheet-expanded");
-      browserPanel.classList.add("sheet-" + next);
-      state.sheetState = next;
-      var toggle = document.getElementById("sheet-toggle");
-      if (toggle) toggle.setAttribute("aria-expanded", next !== "collapsed" ? "true" : "false");
-      if (state.mode === "map") setTimeout(function () { map.invalidateSize(); }, 220);
+      if (returnFocus) {
+        var target = state.view === "concessions" ? elList.querySelector(".selected") || document.getElementById("search")
+          : document.getElementById(state.mode === "graph" ? "btn-graph" : "map");
+        target.focus({preventScroll: true});
+      }
     }
 
     function showCompany(d) {
@@ -5806,7 +5948,7 @@
 
       var focus = focusId ? dossiers.find(function (d) { return d.id === focusId; }) : null;
       if (!focus) {
-        svg.innerHTML = '<text x="' + (w / 2) + '" y="' + (h / 2) + '" fill="#7a756c" font-size="14" font-family="Saira Condensed, sans-serif" text-anchor="middle">Pilih dossier untuk melihat neighborhood jaringan.</text>';
+        svg.innerHTML = '<text x="' + (w / 2) + '" y="' + (h / 2) + '" fill="var(--muted)" font-size="14" font-family="Saira Condensed, sans-serif" text-anchor="middle">Pilih dossier untuk melihat neighborhood jaringan.</text>';
         return;
       }
 
@@ -5884,7 +6026,7 @@
         return (
           '<line x1="' + a.x + '" y1="' + a.y + '" x2="' + b.x + '" y2="' + b.y +
           '" stroke="#2a2a2a" stroke-width="1"/>' +
-          '<text x="' + mx + '" y="' + (my - 4) + '" fill="#7a756c" font-size="9" font-family="IBM Plex Mono, monospace" text-anchor="middle">' +
+          '<text x="' + mx + '" y="' + (my - 4) + '" fill="var(--muted)" font-size="11" font-family="IBM Plex Mono, monospace" text-anchor="middle">' +
           e.label + "</text>"
         );
       }).join("");
@@ -5960,6 +6102,8 @@
     /* ---------- Mode switch ---------- */
     function setMode(mode) {
       state.mode = mode;
+      mainEl.classList.toggle("graph-mode", mode === "graph");
+      setDisclosure("layers-toggle", false);
       document.getElementById("btn-map").classList.toggle("active", mode === "map");
       document.getElementById("btn-graph").classList.toggle("active", mode === "graph");
       document.getElementById("map").style.display = mode === "map" ? "block" : "none";
@@ -5975,10 +6119,6 @@
 
     document.getElementById("btn-map").addEventListener("click", function () { setMode("map"); });
     document.getElementById("btn-graph").addEventListener("click", function () { setMode("graph"); });
-    document.getElementById("sheet-toggle").addEventListener("click", cycleSheet);
-    document.getElementById("sheet-toggle").addEventListener("keydown", function (e) {
-      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); cycleSheet(); }
-    });
     document.getElementById("mobile-close-inspector").addEventListener("click", closeMobileInspector);
 
     /* ---------- Events ---------- */
@@ -5986,6 +6126,12 @@
       selectRegion(e.target.value, currentDate());
     });
 
+    elList.addEventListener("keydown", function (e) {
+      if (e.target.matches("li[data-vm-id]") && (e.key === "Enter" || e.key === " ")) {
+        e.preventDefault();
+        e.target.click();
+      }
+    });
     elList.addEventListener("click", function (e) {
       var li = e.target.closest("li[data-vm-id], li[data-id]");
       if (!li) return;
@@ -6246,6 +6392,41 @@
       e.target.setAttribute("aria-expanded", exp ? "true" : "false");
       e.target.textContent = exp ? "Perkecil ⤡" : "Perluas ⤢";
     });
+
+    // The canvas owns its toolbar. Only explicit disclosures consume map space.
+    function setDisclosure(id, open) {
+      document.getElementById(id).setAttribute("aria-expanded", String(open));
+      if (id === "filter-toggle") {
+        document.getElementById("shared-filter-bar").classList.toggle("expanded", open);
+      } else {
+        document.getElementById("map-options").hidden = !open;
+      }
+    }
+    ["layers-toggle", "filter-toggle"].forEach(function (id) {
+      var button = document.getElementById(id);
+      button.addEventListener("click", function () {
+        setDisclosure(id, button.getAttribute("aria-expanded") !== "true");
+      });
+    });
+    document.addEventListener("keydown", function (event) {
+      if (event.key !== "Escape" || document.querySelector("dialog[open]")) return;
+      var trigger = document.querySelector("#layers-toggle[aria-expanded=true], #filter-toggle[aria-expanded=true]");
+      if (trigger) {
+        setDisclosure(trigger.id, false);
+        trigger.focus();
+      } else if (mainEl.classList.contains("mobile-inspector-open")) closeMobileInspector();
+    });
+    var canvasObserver = new ResizeObserver(function () {
+      if (map.getContainer().clientWidth && map.getContainer().clientHeight) {
+        map.invalidateSize({animate: false});
+        if (pendingRegionFocus) focusRegion(pendingRegionFocus);
+      }
+      if (state.mode === "graph" && document.getElementById("graph").clientWidth) {
+        drawGraph(state.selectedType === "company" ? state.selectedId : null);
+      }
+    });
+    canvasObserver.observe(map.getContainer());
+    canvasObserver.observe(document.getElementById("graph"));
 
     /* ---------- Init ---------- */
     populateRegionSelector();
