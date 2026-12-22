@@ -2,7 +2,7 @@
 
 [![Deploy GitHub Pages](https://github.com/chndranndr/fire-tracker/actions/workflows/pages.yml/badge.svg)](https://github.com/chndranndr/fire-tracker/actions/workflows/pages.yml)
 [![Refresh FIRMS NRT](https://github.com/chndranndr/fire-tracker/actions/workflows/firms-nrt.yml/badge.svg)](https://github.com/chndranndr/fire-tracker/actions/workflows/firms-nrt.yml)
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-red.svg)](LICENSE)
 [![Live Demo](https://img.shields.io/badge/demo-GitHub%20Pages-090909?style=flat&logo=github)](https://chndranndr.github.io/fire-tracker/)
 
 ![MERATUS national overview](docs/assets/screenshot-national.png)
@@ -114,4 +114,4 @@ Pull-request validation is offline and does not depend on live NASA availability
 
 ## License
 
-MERATUS source code is [MIT licensed](LICENSE). Third-party datasets (NASA FIRMS, GFW, BIG, media citations, etc.) remain under their own terms. See [DATA_SOURCES.md](DATA_SOURCES.md).
+MERATUS source code is [licensed under MITNC-1.0](LICENSE). Third-party datasets (NASA FIRMS, GFW, BIG, media citations, etc.) remain under their own terms. See [DATA_SOURCES.md](DATA_SOURCES.md).
