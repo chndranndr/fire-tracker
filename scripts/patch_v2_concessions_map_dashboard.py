@@ -1219,10 +1219,8 @@ def build_patched_index(source: str) -> str:
             "patch_v2_concessions_map_dashboard.py must run after patch_v2_foundation_dashboard.py"
         )
 
-    # 1. Inject Wave 2 CSS
     text = replace_once(text, "  </style>", V2_WAVE2_CSS + "\n  </style>", "v2 wave2 CSS")
 
-    # 2. Update Browser panel header and inject Unified Explorer controls + pagination (#12, #13, #15)
     text = replace_once(
         text,
         '        <div class="panel-h" id="sheet-toggle" role="button" tabindex="0" aria-expanded="true">\n'
@@ -1244,7 +1242,6 @@ def build_patched_index(source: str) -> str:
         "v2 explorer controls",
     )
 
-    # Default #tog-regions to unchecked (#15 minimal default map) and add pagination below #obj-list
     old_toggles_and_list = (
         '          <div class="layer-toggles" aria-label="Lapisan peta">\n'
         '            <label><input type="checkbox" id="tog-regions" checked /> Boundary dossier</label>\n'
@@ -1270,7 +1267,6 @@ def build_patched_index(source: str) -> str:
     )
     text = replace_once(text, old_toggles_and_list, new_toggles_and_list, "v2 toggles and pagination")
 
-    # 3. Inject Compact Map Layer Control, Focused Concession Bar, and updated Legend (#15)
     old_legend = (
         '        <div class="legend" id="map-legend">\n'
         '          <div><span class="fire-dot"></span>FIRMS satellite detection</div>\n'
@@ -1293,7 +1289,6 @@ def build_patched_index(source: str) -> str:
     )
     text = replace_once(text, old_legend, new_legend, "v2 map layer control and legend")
 
-    # 4. Update state defaults (#15: showRegions: false, plus unified explorer & layer flags)
     text = replace_once(
         text,
         '      showRegions: true,\n      showCentroids: false,',
@@ -1301,7 +1296,6 @@ def build_patched_index(source: str) -> str:
         "v2 state wave2 fields",
     )
 
-    # 5. Add focusedConcessionLayer and adminBoundaryOutlineLayer to Leaflet map
     text = replace_once(
         text,
         "    var regionLayersById = {};",
@@ -1309,7 +1303,6 @@ def build_patched_index(source: str) -> str:
         "v2 focusedConcessionLayer",
     )
 
-    # 6. Inject Wave 2 JS helpers before applyStaticPayload
     text = replace_once(
         text,
         "    function applyStaticPayload(payload) {",
@@ -1317,7 +1310,6 @@ def build_patched_index(source: str) -> str:
         "v2 wave2 JS helpers",
     )
 
-    # 7. Upgrade renderList() to render the unified ConcessionViewModel explorer with pagination (#12, #13)
     old_render_list = (
         '    function renderList() {\n'
         '      var items = filteredDossiers();\n'
@@ -1459,7 +1451,6 @@ def build_patched_index(source: str) -> str:
     }"""
     text = replace_once(text, old_render_list, new_render_list, "v2 unified renderList")
 
-    # 8. Route showConcessionInventoryFeature and showCompany through showUnifiedConcessionDetail (#14)
     text = replace_once(
         text,
         "    function showConcessionInventoryFeature(feature) {\n      var p = feature.properties || {};",
@@ -1498,7 +1489,6 @@ def build_patched_index(source: str) -> str:
         "v2 route showCompany",
     )
 
-    # 9. Respect state.showFirms and state.showAdminBoundaries in refreshFirmsLayer & renderAfterRegionLoad (#15)
     old_firms_refresh = (
         "    function refreshFirmsLayer() {\n"
         "      clusterGroup.clearLayers();\n"
@@ -1518,7 +1508,6 @@ def build_patched_index(source: str) -> str:
     if "if (!state.showFirms)" not in text and "if (state.showFirms === false)" not in text:
         text = replace_once(text, old_firms_refresh, new_firms_refresh, "v2 refreshFirmsLayer showFirms guard")
 
-    # 10. Update elList click listener and wire Wave 2 controls
     old_list_click = (
         '    elList.addEventListener("click", function (e) {\n'
         '      var li = e.target.closest("li[data-id]");\n'

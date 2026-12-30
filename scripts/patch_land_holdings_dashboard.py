@@ -61,7 +61,6 @@ def validate_data() -> None:
 
 def build_patched_index(source: str) -> str:
     if "function refreshEstimatedLandLayer()" in source:
-        # Idempotent for local/deployment reruns.
         return source
 
     text = source

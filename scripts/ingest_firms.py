@@ -1084,8 +1084,6 @@ def run(args: argparse.Namespace) -> int:
         }
         payload = {"meta": meta, "points": points}
 
-        # Publish the national sharded contract first. The current frontend does
-        # not read it yet, so this can roll out independently from the UI.
         write_hotspot_shards(
             points,
             shard_root,
@@ -1105,8 +1103,6 @@ def run(args: argparse.Namespace) -> int:
             )
             write_json_atomic(archive_path, payload)
 
-        # Compatibility output for the existing production frontend. Keep it
-        # Kalimantan-only until the UI switches to manifest-driven lazy loading.
         legacy_points = [point for point in points if point["region"] == "kalimantan"]
         legacy_meta = coverage_meta(
             legacy_points,

@@ -154,7 +154,6 @@ assert.notDeepStrictEqual(
   "Kabupaten Bekasi and Kota Bekasi must have distinct bounding boxes"
 );
 
-// Verify Bogor regency vs city separation
 assert.strictEqual(context.adminBoundaryByKab["Bogor"].bpsCode, "3201");
 assert.strictEqual(context.adminBoundaryByKab["Kota Bogor"].bpsCode, "3271");
 assert.strictEqual(context.adminBoundaryByKab["Kabupaten Bogor"].bpsCode, "3201");
@@ -168,7 +167,6 @@ assert.strictEqual(context.pointInBoundaryGeometry(107.15, -6.36, context.adminB
 assert.strictEqual(context.pointInBoundaryGeometry(106.99, -6.24, context.adminBoundaryByKab["Bekasi"]), false);
 assert.strictEqual(context.pointInBoundaryGeometry(106.99, -6.24, context.adminBoundaryByKab["Kota Bekasi"]), true);
 
-// Verify lazy loading function exists (Review finding #3)
 assert.strictEqual(typeof context.ensureAdminBoundariesLoaded, "function");
 
 // 2. Verify runtime freshness evaluation against current UTC time on page load (Fix #2)
@@ -182,13 +180,11 @@ assert.ok(getEl("kpi-hotspots-val").textContent.includes("67.478"), "expected na
 assert.strictEqual(getEl("kpi-hotspots-badge").textContent, "FRESH · NRT");
 assert.ok(getEl("kpi-concessions-val").textContent.includes("7.265"), "expected national deduplicated concession count");
 
-// Simulate page load hours/days later without a new sync -> must re-evaluate as STALE (LKG)
 const staleEval = context.evaluateFirmsFreshnessRuntime(syncMs + 50 * 3600 * 1000);
 assert.strictEqual(staleEval.state, "stale");
 assert.strictEqual(staleEval.lastKnownGood, true);
 context.renderOverviewKpisAndWidgets();
 assert.strictEqual(getEl("kpi-hotspots-badge").textContent, "STALE (LKG)");
-// Restore fresh evaluation for subsequent assertions
 context.evaluateFirmsFreshnessRuntime(syncMs + 5 * 60 * 1000);
 
 // 3. Verify geographic filters (province & kabupaten) filter FIRMS map points and synchronize KPIs & charts (Fix #3)
@@ -218,7 +214,6 @@ assert.ok(
   "Kalimantan Timur has 3 curated dossiers (kideco, kpc, kiani)"
 );
 
-// Narrow further to Kabupaten Kutai Timur
 context.state.kab = "Kutai Timur";
 const kutimMapPts = context.firmsForView();
 assert.ok(kutimMapPts.length > 0 && kutimMapPts.length < kaltimMapPts.length, "kabupaten filter must further subset province FIRMS points");
@@ -251,7 +246,6 @@ assert.ok(walhiCardHtml.includes("Availability"), "envelope HTML must display se
 assert.ok(walhiCardHtml.includes("Provenance"), "envelope HTML must display separated Provenance row");
 assert.ok(walhiCardHtml.includes("Verification"), "envelope HTML must display separated Verification row");
 
-// 5. Verify URL query serialization
 context.state.view = "concessions";
 context.state.region = "kalimantan";
 context.state.prov = "Kalimantan Timur";
@@ -325,7 +319,6 @@ assert.ok(context.elInsp.innerHTML.includes('id="insp-tab-map"'));
 assert.ok(!context.elInsp.innerHTML.includes('id="insp-tab-investigation"'), "generic inventory row must never expose Investigation tab");
 assert.strictEqual(geoJsonFetchCount, 0, "opening summary tab must not fetch full GeoJSON layer");
 
-// Lazy-load geometry on demand for genericVm
 context.ensureConcessionGeometryForRow(genericVm).then((loadedFeatures) => {
   assert.strictEqual(geoJsonFetchCount, 1, "ensureConcessionGeometryForRow must lazily fetch the specific GeoJSON layer once");
   assert.ok(Array.isArray(loadedFeatures) && loadedFeatures.length > 0 && loadedFeatures[0].geometry, "polygon geometry must be attached after lazy load");
@@ -362,7 +355,6 @@ if (utcDaily[utcDaily.length - 1].completeness === "partial") {
   assert.ok(chartWrap.innerHTML.includes("PARTIAL DAY"), "expected partial-day marker on latest bar");
 }
 
-// Province & kabupaten time-series support (Fix #3)
 context.state.region = "kalimantan";
 context.state.prov = "Kalimantan Timur";
 context.state.kab = "";
@@ -410,7 +402,6 @@ context.state.conf = "";
 assert.strictEqual(context.areDatesConsecutiveJs("2026-08-25", "2026-08-26"), true);
 assert.strictEqual(context.areDatesConsecutiveJs("2026-08-24", "2026-08-26"), false);
 
-// Switch to WIB timezone -> WIB days span first to last WIB date
 context.state.region = "indonesia";
 context.state.prov = "";
 context.state.kab = "";

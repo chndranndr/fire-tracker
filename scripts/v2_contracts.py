@@ -531,7 +531,6 @@ def parse_record_provinces(
                 if norm not in found:
                     found.append(norm)
 
-    # Reconcile with authoritative kabupaten parent provinces when districts are present
     kabs = parse_record_kabupaten(props)
     if kabs:
         auth_provs: list[str] = []
@@ -990,7 +989,6 @@ def normalize_filter_state(
     if norm_prov and norm_prov in allowed_provinces:
         prov = norm_prov
         if region == "indonesia":
-            # Auto-align region if user deep-linked a valid province
             for rid, rdata in region_by_id.items():
                 if prov in (rdata.get("provinces") or []):
                     region = rid
@@ -2458,7 +2456,6 @@ def build_hotspot_daily_history(
     spatial_lookup = _build_admin_spatial_lookup(root)
     coord_admin_cache: dict[tuple[str, float, float], tuple[str | None, str | None]] = {}
 
-    # Collect and deduplicate all observations across region×date shards
     dedup_points: dict[str, dict[str, Any]] = {}
     for rid in REGION_ORDER:
         reg_dir = shard_root / rid
@@ -2594,7 +2591,6 @@ def build_hotspot_daily_history(
         w_info = wib_converted[pt["observationId"]]
         utc_iso = w_info["utcIso"]
 
-        # 1. UTC aggregation
         u_entry = utc_daily_map[str(pt["date"])]
         _accumulate_point_into_bucket(
             u_entry["national"], pt, str(pt["time"]), latest_utc_tod, utc_iso
@@ -2613,7 +2609,6 @@ def build_hotspot_daily_history(
             _accumulate_point_into_bucket(k_bkt, pt, str(pt["time"]), latest_utc_tod, utc_iso)
             k_bkt["completeness"] = u_entry["completeness"]
 
-        # 2. WIB (Asia/Jakarta, UTC+7) aggregation
         w_date = w_info["wibDate"]
         w_hhmm = w_info["wibTime"].replace(":", "")
         w_entry = wib_daily_map[w_date]
@@ -3001,7 +2996,6 @@ def compute_hotspot_trends_and_deltas(
                 **compute_delta_metrics(latest_pt["sameTodValue"], prev_pt["sameTodValue"]),
             }
 
-    # 3. Window slice (1d, 4d, 7d, 30d, 90d, all) with explicit completeness
     req_days_map = {"1d": 1, "24h": 1, "4d": 4, "7d": 7, "30d": 30, "90d": 90}
     req_days = req_days_map.get(str(window).lower())
     observed_valid = [p for p in continuous_points if p["status"] != "gap" and p["value"] is not None]
@@ -3307,7 +3301,6 @@ def generate_v2_Foundation_artifacts(
     build_all_region_concession_indexes(root, check_only=check_only)
     for env in sources_manifest["metrics"].values():
         validate_metric_envelope(env)
-    # Validate all 4 typed time-series contracts (#18)
     for mid in ("firms-hotspots", "burned-area", "air-quality-pm25", "kemenkes-ispa"):
         ts = build_typed_time_series(mid, hotspot_history, region="indonesia", window="all", root=root)
         validate_time_series_contract(ts)

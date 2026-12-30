@@ -392,7 +392,6 @@ class IngestFirmsTests(unittest.TestCase):
             ws_1 = Path(ephemeral_run_1) / "hotspots"
             ws_2 = Path(ephemeral_run_2) / "hotspots"
 
-            # Ephemeral CI run #1 writes shards and persists them to durable_dir
             ingest_firms.write_hotspot_shards(
                 batch_day_1,
                 ws_1,
@@ -404,7 +403,6 @@ class IngestFirmsTests(unittest.TestCase):
             self.assertTrue((durable_dir / "manifest.json").exists())
             self.assertTrue((durable_dir / "kalimantan" / "2026-08-20.json").exists())
 
-            # Ephemeral CI run #2 starts with a completely empty local workspace (ws_2)
             self.assertFalse((ws_2 / "kalimantan" / "2026-08-20.json").exists())
             manifest_2 = ingest_firms.write_hotspot_shards(
                 batch_day_2,
@@ -450,7 +448,6 @@ class IngestFirmsTests(unittest.TestCase):
             pts, previous_meta_with_history, summary, BOUNDARY, REGION_GEOMETRIES, now
         )
 
-        # But if the current batch drops below the retention threshold of the rolling window (e.g. 50 < 100), it rejects
         dropped_pts = (
             [point("NOAA-20") for _ in range(25)]
             + [point("NOAA-21") for _ in range(25)]
@@ -514,14 +511,12 @@ class IngestFirmsTests(unittest.TestCase):
                 "conf": "nominal",
             }
         ]
-        # Current time is 2026-08-22 22:00 UTC (day is still ongoing, even though time is > 21:00)
         during_day = datetime(2026, 8, 22, 22, 0, tzinfo=timezone.utc)
         summary_ongoing = ingest_firms.summarize_day_points(
             day_points, is_latest_global_date=True, has_subsequent_date=False, now_utc=during_day
         )
         self.assertEqual(summary_ongoing["completeness"], "partial")
 
-        # After day concludes and subsequent date exists -> complete
         after_day = datetime(2026, 8, 23, 10, 0, tzinfo=timezone.utc)
         summary_concluded = ingest_firms.summarize_day_points(
             day_points, is_latest_global_date=False, has_subsequent_date=True, now_utc=after_day
@@ -529,7 +524,6 @@ class IngestFirmsTests(unittest.TestCase):
         self.assertEqual(summary_concluded["completeness"], "complete")
 
     def test_real_actions_worktree_persistence_sequence_e2e(self):
-        # Review finding #4: Production FIRMS history persistence verified against real git execution
         # Simulates consecutive GitHub Actions container executions with ephemeral workspaces
         import shutil
         import subprocess
@@ -541,7 +535,6 @@ class IngestFirmsTests(unittest.TestCase):
             bare = root / "remote-origin.git"
             subprocess.run(["git", "init", "--bare", "--initial-branch=main", str(bare)], check=True, capture_output=True)
 
-            # Ephemeral Runner 1 (Initial run: firms-history-data does not exist on remote yet)
             runner_1 = root / "runner_1"
             subprocess.run(["git", "clone", str(bare), str(runner_1)], check=True, capture_output=True)
             subprocess.run(["git", "config", "user.name", "test-bot"], cwd=runner_1, check=True)
@@ -585,7 +578,6 @@ class IngestFirmsTests(unittest.TestCase):
             subprocess.run(["git", "commit", "-m", "chore(firms): persist durable multi-day hotspot history"], cwd=store_1, check=True, capture_output=True)
             subprocess.run(["git", "push", "origin", "firms-history-data"], cwd=store_1, check=True, capture_output=True)
 
-            # Ephemeral Runner 2 (Next scheduled Actions run: brand new container workspace)
             runner_2 = root / "runner_2"
             subprocess.run(["git", "clone", str(bare), str(runner_2)], check=True, capture_output=True)
             self.assertFalse((runner_2 / "data" / "hotspots").exists())
@@ -609,7 +601,6 @@ class IngestFirmsTests(unittest.TestCase):
             meta_2 = {"lastSuccessfulSync": "2026-08-21T07:00:00Z", "newestDetectionUtc": "2026-08-21T06:00:00Z", "oldestDetectionUtc": "2026-08-21T06:00:00Z", "platforms": ["NOAA-20"]}
             manifest_2 = ingest_firms.write_hotspot_shards(batch_day_2, runner_2 / "data" / "hotspots", regions, meta_2, preserve_existing=True, durable_store_dir=store_2)
 
-            # Assert history from day 1 was successfully restored into runner_2!
             self.assertTrue((runner_2 / "data" / "hotspots" / "kalimantan" / "2026-08-20.json").exists())
             self.assertTrue((runner_2 / "data" / "hotspots" / "kalimantan" / "2026-08-21.json").exists())
             dates_in_manifest = [d["date"] for d in manifest_2["regions"]["kalimantan"]["days"]]
