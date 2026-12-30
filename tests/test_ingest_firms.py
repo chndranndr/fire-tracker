@@ -1,9 +1,13 @@
+import argparse
+import contextlib
 import importlib.util
+import io
 import json
 import tempfile
 import unittest
 from datetime import datetime, timezone
 from pathlib import Path
+from unittest.mock import patch
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -85,6 +89,65 @@ class IngestFirmsTests(unittest.TestCase):
         self.assertEqual(prepared.components[0][1][0][0], (0., 0.))
         self.assertFalse(ingest_firms.point_in_geometry(0., 0.,
                          ingest_firms.prepare_polygon_index({"type": "MultiPolygon", "coordinates": []})))
+
+    def test_index_rejects_nonfinite_positions_in_every_ring(self):
+        for value in (float("nan"), float("inf"), float("-inf")):
+            for ring_index in (0, 1):
+                for vertex, axis in ((0, 0), (1, 1)):
+                    with self.subTest(value=value, ring=ring_index, vertex=vertex, axis=axis):
+                        rings = [[[0, 0], [2, 2]], [[1, 1], [1, 2]]]
+                        rings[ring_index][vertex][axis] = value
+                        geometry = {"type": "MultiPolygon", "coordinates": [[[[9, 9]]], rings]}
+                        with self.assertRaisesRegex(ValueError, "finite numeric coordinates"):
+                            ingest_firms.prepare_polygon_index(geometry)
+
+    def test_index_keeps_existing_antimeridian_membership(self):
+        geometry = {"type": "Polygon", "coordinates": [
+            [[179, -1], [-179, -1], [-179, 1], [179, 1], [179, -1]]]}
+        index = ingest_firms.prepare_polygon_index(geometry)
+        for lon in (-180, -179, 0, 179, 180):
+            with self.subTest(lon=lon):
+                self.assertEqual(ingest_firms.point_in_geometry(lon, 0, geometry),
+                                 ingest_firms.point_in_geometry(lon, 0, index))
+
+    def test_index_rejects_malformed_ring_and_position_types(self):
+        for coords in (None, [None], [{"bad": "ring"}], [[None]], [[[1]]],
+                       [[[1, 2, 3]]], [[["1", 2]]], [[[False, 2]]], [[[10**400, 0]]], [[], [[1, 2]]]):
+            with self.subTest(coords=coords), self.assertRaisesRegex(ValueError, "boundary"):
+                ingest_firms.prepare_polygon_index({"type": "Polygon", "coordinates": coords})
+
+    def test_bad_boundary_preserves_dataset_and_marks_both_statuses_stale(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            args = argparse.Namespace(
+                output=root / "firms.json", status=root / "status.json", shard_root=root / "shards",
+                national_status=root / "shards/status.json", boundary=root / "boundary.geojson",
+                regions=ingest_firms.DEFAULT_REGIONS, map_key="offline-test",
+                durable_store_dir=None, archive_dir=None,
+            )
+            args.shard_root.mkdir()
+            meta = {"lastSuccessfulSync": "2026-08-21T00:00:00Z"}
+            saved = {args.output: {"meta": meta, "points": []},
+                     args.shard_root / "manifest.json": {"meta": meta},
+                     args.shard_root / "previous.json": {"points": []}}
+            for path, payload in saved.items():
+                path.write_text(json.dumps(payload))
+            original = {path: path.read_bytes() for path in saved}
+            for bad_x in (float("nan"), "invalid longitude"):
+                with self.subTest(bad_x=bad_x):
+                    geometry = {"type": "Polygon", "coordinates": [[[bad_x, 0], [2, 1], [1, 2]]]}
+                    args.boundary.write_text(json.dumps({"features": [{"geometry": geometry}]}))
+                    with patch.dict("os.environ", {"FIRMS_HISTORY_STORE_DIR": ""}), \
+                            patch.object(ingest_firms, "fetch_csv") as fetch, \
+                            contextlib.redirect_stderr(io.StringIO()):
+                        self.assertEqual(ingest_firms.run(args), 2)
+                    fetch.assert_not_called()
+                    self.assertEqual({path: path.read_bytes() for path in saved}, original)
+                    for path in (args.status, args.national_status):
+                        status = json.loads(path.read_text())
+                        self.assertEqual(status["pipelineStatus"], "stale")
+                        self.assertEqual(status["lastSuccessfulSync"], meta["lastSuccessfulSync"])
+                        self.assertIn("finite numeric coordinates", status["error"])
 
     def test_prepared_real_boundary_matches_region_and_national_membership(self):
         boundary, _ = ingest_firms.load_boundary_geometry(ingest_firms.DEFAULT_BOUNDARY)

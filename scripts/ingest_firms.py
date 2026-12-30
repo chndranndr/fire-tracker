@@ -20,6 +20,7 @@ import argparse
 import csv
 import io
 import json
+import math
 import os
 import subprocess
 import sys
@@ -219,12 +220,31 @@ class PolygonIndex(NamedTuple):
     components: tuple
 
 
+def _boundary_array(value, label: str) -> list | tuple:
+    if not isinstance(value, (list, tuple)):
+        raise ValueError(f"boundary {label} must be an array")
+    return value
+
+
+def _boundary_xy(point) -> tuple[float, float]:
+    if isinstance(point, (list, tuple)) and len(point) == 2:
+        try:
+            if all(type(n) in (int, float) and math.isfinite(n) for n in point):
+                return tuple(point)
+        except OverflowError:
+            pass
+    raise ValueError("boundary position must be a pair of finite numeric coordinates")
+
+
 def prepare_polygon_index(geometry: dict) -> PolygonIndex:
     components = []
     for polygon in iter_polygons(geometry):
-        if not polygon or not polygon[0]:
+        rings = tuple(tuple(_boundary_xy(pt) for pt in _boundary_array(ring, "ring"))
+                      for ring in _boundary_array(polygon, "polygon"))
+        if not rings or not rings[0]:
+            if any(rings):
+                raise ValueError("boundary polygon with holes must have an exterior ring")
             continue
-        rings = tuple(tuple(tuple(pt) for pt in ring) for ring in polygon)
         xs, ys = zip(*rings[0])
         # point_on_segment includes edges with a tolerance; a tighter envelope
         # could discard points that the exact test considers to be on the edge.
@@ -251,7 +271,7 @@ def iter_polygons(geometry: dict):
     if geometry.get("type") == "Polygon":
         yield geometry.get("coordinates", [])
     elif geometry.get("type") == "MultiPolygon":
-        yield from geometry.get("coordinates", [])
+        yield from _boundary_array(geometry.get("coordinates", []), "MultiPolygon coordinates")
 
 
 def load_boundary_geometry(path: Path) -> tuple[dict, dict]:
@@ -1005,14 +1025,15 @@ def run(args: argparse.Namespace) -> int:
         if not map_key:
             raise ValueError("FIRMS_MAP_KEY is not configured")
 
-        boundary_geometry, boundary_metadata = load_boundary_geometry(boundary_path)
+        raw_boundary, boundary_metadata = load_boundary_geometry(boundary_path)
+        # Validate every position before centroid classification or envelope rejection.
+        boundary_geometry = {"geometries": [
+            prepare_polygon_index(geom) for geom in raw_boundary["geometries"]
+        ]}
         region_geometries = {
             key: prepare_polygon_index(geom)
-            for key, geom in build_region_geometries(boundary_geometry).items()
+            for key, geom in build_region_geometries(raw_boundary).items()
         }
-        boundary_geometry = {"geometries": [
-            prepare_polygon_index(geom) for geom in boundary_geometry["geometries"]
-        ]}
         regions = load_regions(regions_path)
 
         all_points: list[dict] = []
