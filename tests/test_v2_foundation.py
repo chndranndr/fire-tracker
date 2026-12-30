@@ -141,12 +141,10 @@ class V2FoundationContractTests(unittest.TestCase):
         self.assertNotEqual(firms["source"], sipongi["source"])
 
     def test_province_and_kabupaten_normalization_and_cross_border_deduplication(self):
-        # BPS code -> canonical province
         self.assertEqual(
             v2.parse_record_provinces({"provinceCode": "64"}),
             ["Kalimantan Timur"],
         )
-        # Cross-border multi-province string -> both provinces
         self.assertEqual(
             v2.parse_record_provinces({"province": "KALIMANTAN SELATAN, KALIMANTAN TIMUR"}),
             ["Kalimantan Selatan", "Kalimantan Timur"],
@@ -156,13 +154,11 @@ class V2FoundationContractTests(unittest.TestCase):
             v2.parse_record_provinces({"province": "Kalimantan"}),
             [],
         )
-        # Cross-border kabupaten string -> both kabupaten
         self.assertEqual(
             v2.parse_record_kabupaten({"district": "BANJAR, TAPIN"}),
             ["Banjar", "Tapin"],
         )
 
-        # Deduplication across split cross-border polygons
         features = [
             {
                 "properties": {
@@ -220,7 +216,6 @@ class V2FoundationContractTests(unittest.TestCase):
 
     def test_url_filter_normalization_and_safe_fallback(self):
         dates = ["2026-08-24", "2026-08-25", "2026-08-26", "2026-08-27"]
-        # Valid query with province auto-aligning region
         state = v2.normalize_filter_state(
             "?view=concessions&prov=Kalimantan+Timur&kab=Kutai+Timur&date=2026-08-26&window=4d&sector=Tambang",
             self.regions_payload,
@@ -244,7 +239,6 @@ class V2FoundationContractTests(unittest.TestCase):
         )
         self.assertEqual(round_trip, state)
 
-        # Invalid parameters fall back safely
         fallback = v2.normalize_filter_state(
             "?view=invalid&region=atlantis&prov=FakeProv&kab=FakeKab&date=1999-01-01&window=999d&sector=Unknown",
             self.regions_payload,
@@ -292,7 +286,6 @@ class V2FoundationContractTests(unittest.TestCase):
             },
         )
 
-        # Unmatched dossiers stay independent as dossier-only records
         dossier_only = [r for r in rows if r["recordKind"] == "dossier-only"]
         self.assertEqual({r["linkedDossierId"] for r in dossier_only}, {"thm1", "thm2", "sum"})
         for r in dossier_only:
@@ -312,15 +305,12 @@ class V2FoundationContractTests(unittest.TestCase):
         kal = v2.build_region_concession_view_models("kalimantan", ROOT)
         rows = kal["rows"]
 
-        # Default page 1 of 50
         p1 = v2.query_concession_view_models(rows, page=1, page_size=50)
         self.assertEqual(p1["totalFiltered"], 3056)
         self.assertEqual(len(p1["items"]), 50)
         self.assertEqual(p1["totalPages"], 62)
-        # First items in default sort have investigative dossiers
         self.assertTrue(p1["items"][0]["hasInvestigativeDossier"])
 
-        # Filter by Kalimantan Timur + Tambang + OFFICIAL
         kaltim_mining = v2.query_concession_view_models(
             rows,
             sector="Tambang",
@@ -334,12 +324,10 @@ class V2FoundationContractTests(unittest.TestCase):
             self.assertEqual(r["quality"], "OFFICIAL")
             self.assertIn("Kalimantan Timur", r["provinces"])
 
-        # Search by specific operator
         kideco_q = v2.query_concession_view_models(rows, search="KIDECO JAYA AGUNG")
         self.assertEqual(kideco_q["totalFiltered"], 1)
         self.assertEqual(kideco_q["items"][0]["linkedDossierId"], "kideco")
 
-        # Large generated fixture (5,000 records) pagination test
         large_fixture = [
             {
                 "viewModelId": f"inv:test:{i}",
@@ -400,9 +388,7 @@ class V2FoundationContractTests(unittest.TestCase):
             nat_bucket = day["national"]
             reg_sum = sum(day["regions"][reg_id]["count"] for reg_id in history["regions"])
             self.assertEqual(reg_sum, nat_bucket["count"])
-            # Confidence breakdown sums to daily count
             self.assertEqual(sum(nat_bucket["byConfidence"].values()), nat_bucket["count"])
-            # Platform breakdown sums to daily count
             self.assertEqual(sum(nat_bucket["byPlatform"].values()), nat_bucket["count"])
 
         # UTC -> WIB timezone shift preserves total count and extends to >= utc_daily
@@ -422,14 +408,12 @@ class V2FoundationContractTests(unittest.TestCase):
             self.assertTrue(trends_utc["sameTimeOfDayComparison"]["cutoffTime"].endswith(" UTC"))
 
     def test_compute_delta_metrics_handles_gaps_and_zero_denominators(self):
-        # Zero denominator -> deltaPct is None and denominatorZero is True
         delta_zero = v2.compute_delta_metrics(25, 0)
         self.assertEqual(delta_zero["deltaAbs"], 25)
         self.assertIsNone(delta_zero["deltaPct"])
         self.assertTrue(delta_zero["denominatorZero"])
         self.assertEqual(delta_zero["reason"], "denominator_zero")
 
-        # Missing comparison value -> comparable is False
         delta_missing = v2.compute_delta_metrics(40, None)
         self.assertFalse(delta_missing["comparable"])
         self.assertIsNone(delta_missing["deltaAbs"])
@@ -497,7 +481,6 @@ class V2FoundationContractTests(unittest.TestCase):
         self.assertEqual(v2.resolve_kabupaten_province("Paser"), "Kalimantan Timur")
         self.assertEqual(v2.resolve_kabupaten_province("Kutai Timur"), "Kalimantan Timur")
 
-        # Filtering by mismatched province + kabupaten returns 0 matches
         cross_border_features = [
             {
                 "properties": {
@@ -600,7 +583,6 @@ class V2FoundationContractTests(unittest.TestCase):
             date.fromisoformat(history["utcDaily"][-1]["date"])
             - date.fromisoformat(history["utcDaily"][0]["date"])
         ).days + 1
-        # 1. Daily hotspot series (valid)
         firms_ts = v2.build_typed_time_series(
             "firms-hotspots",
             history,
@@ -613,7 +595,6 @@ class V2FoundationContractTests(unittest.TestCase):
         self.assertEqual(len(firms_ts["points"]), expected_span)
         self.assertEqual(firms_ts["coverage"]["availableDays"], len(history["utcDaily"]))
 
-        # 2. Unavailable burned-area series (valid empty points + unavailable state)
         burned_ts = v2.build_typed_time_series(
             "burned-area",
             history,
@@ -625,7 +606,6 @@ class V2FoundationContractTests(unittest.TestCase):
         self.assertEqual(burned_ts["coverage"]["completeness"], "unavailable")
         self.assertEqual(burned_ts["points"], [])
 
-        # 3. Fixture: Hourly station PM2.5 series
         pm25_hourly_fixture = {
             "seriesId": "air-quality-pm25:palangkaraya-01:24h",
             "metricId": "air-quality-pm25",
@@ -646,7 +626,6 @@ class V2FoundationContractTests(unittest.TestCase):
         }
         v2.validate_time_series_contract(pm25_hourly_fixture)
 
-        # 4. Fixture: Weekly Kemenkes ISPA series
         ispa_weekly_fixture = {
             "seriesId": "kemenkes-ispa:kalteng:all",
             "metricId": "kemenkes-ispa",
@@ -678,7 +657,6 @@ class V2FoundationContractTests(unittest.TestCase):
         # Issue #1: Authoritative BPS codes and real boundaries, never synthetic approximations
         reg = v2.build_authoritative_kabupaten_registry()
         self.assertGreaterEqual(len(reg), 450)
-        # Verify Kutai Timur is official BPS 6404 and Paser is official BPS 6401
         self.assertEqual(reg["Kutai Timur"]["bpsCode"], "6404")
         self.assertEqual(reg["Kutai Timur"]["provinceBpsCode"], "64")
         self.assertEqual(reg["Paser"]["bpsCode"], "6401")
@@ -703,7 +681,6 @@ class V2FoundationContractTests(unittest.TestCase):
 
     def test_day_completeness_evaluates_actual_calendar_boundaries_not_magic_hours(self):
         # Issue #4: Day completeness evaluates true day boundaries, not magic hour 21:00
-        # When reference time is 2026-08-27 21:30 UTC, the UTC day is still ongoing (< 23:59:59)
         ref_during_day = datetime(2026, 8, 27, 21, 30, tzinfo=timezone.utc)
         comp_ongoing = v2.evaluate_day_completeness(
             "2026-08-27",
@@ -715,7 +692,6 @@ class V2FoundationContractTests(unittest.TestCase):
         )
         self.assertEqual(comp_ongoing, "partial")
 
-        # When day has concluded and subsequent date exists
         ref_next_day = datetime(2026, 8, 28, 4, 0, tzinfo=timezone.utc)
         comp_concluded = v2.evaluate_day_completeness(
             "2026-08-27",
@@ -740,14 +716,10 @@ class V2FoundationContractTests(unittest.TestCase):
                 "S-NPP|high": 15,
             },
         }
-        # Both platform and conf
         self.assertEqual(v2.extract_bucket_filtered_count(bucket, platform="NOAA-20", conf="nominal"), 45)
         self.assertEqual(v2.extract_bucket_filtered_count(bucket, platform="S-NPP", conf="high"), 15)
-        # Platform only
         self.assertEqual(v2.extract_bucket_filtered_count(bucket, platform="NOAA-20"), 60)
-        # Conf only
         self.assertEqual(v2.extract_bucket_filtered_count(bucket, conf="nominal"), 70)
-        # Unfiltered
         self.assertEqual(v2.extract_bucket_filtered_count(bucket), 100)
 
     def test_zero_duplicate_administrative_ids_and_all_26_regencies_restored(self):
@@ -756,7 +728,6 @@ class V2FoundationContractTests(unittest.TestCase):
         features = admin_fc.get("features") or []
         self.assertEqual(len(features), 535)
 
-        # 1. Feature IDs must be globally unique
         ids = [f.get("id") for f in features]
         self.assertTrue(all(ids), "every feature must have a non-empty id")
         self.assertEqual(len(ids), len(set(ids)), f"duplicate feature IDs found: {len(ids)} vs {len(set(ids))}")
@@ -819,7 +790,6 @@ class V2FoundationContractTests(unittest.TestCase):
             kota_f = by_bps[kota_code]
             self.assertEqual(kab_f["properties"]["kabupaten"], kab_name)
             self.assertEqual(kota_f["properties"]["kabupaten"], kota_name)
-            # Must have non-identical bounding boxes
             self.assertNotEqual(
                 kab_f["properties"]["bbox"],
                 kota_f["properties"]["bbox"],
@@ -834,11 +804,9 @@ class V2FoundationContractTests(unittest.TestCase):
         kab_bekasi = by_bps["3216"]
         kota_bekasi = by_bps["3275"]
 
-        # Ground truth coordinates
         cikarang_kab = (107.15, -6.36)       # Cikarang (Kabupaten Bekasi)
         bekasi_city_ctr = (106.99, -6.24)    # Bekasi City Center (Kota Bekasi)
 
-        # Python point in polygon
         in_kab_c = v2.point_in_geometry(cikarang_kab[0], cikarang_kab[1], kab_bekasi["geometry"])
         in_kota_c = v2.point_in_geometry(cikarang_kab[0], cikarang_kab[1], kota_bekasi["geometry"])
         self.assertTrue(in_kab_c)
@@ -849,7 +817,6 @@ class V2FoundationContractTests(unittest.TestCase):
         self.assertFalse(in_kab_k)
         self.assertTrue(in_kota_k)
 
-        # Bogor verification
         kab_bogor = by_bps["3201"]
         kota_bogor = by_bps["3271"]
         bogor_kebun_raya = (106.799, -6.597) # Bogor Botanical Gardens (Kota Bogor)
@@ -873,7 +840,6 @@ class V2FoundationContractTests(unittest.TestCase):
         for reg_id in expected_regions:
             shard_path = admin_dir / f"{reg_id}.geojson"
             self.assertTrue(shard_path.exists(), f"missing shard {shard_path}")
-            # Ensure shard file size is lightweight (< 1.6 MB)
             size_bytes = shard_path.stat().st_size
             self.assertLess(size_bytes, 1_600_000, f"shard {reg_id} too large: {size_bytes} bytes")
             shard_data = json.loads(shard_path.read_text(encoding="utf-8"))

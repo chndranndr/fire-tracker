@@ -1,9 +1,13 @@
+import argparse
+import contextlib
 import importlib.util
+import io
 import json
 import tempfile
 import unittest
 from datetime import datetime, timezone
 from pathlib import Path
+from unittest.mock import patch
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -67,6 +71,99 @@ class IngestFirmsTests(unittest.TestCase):
     def test_boundary_filter_keeps_indonesian_point(self):
         self.assertTrue(ingest_firms.is_indonesia(110.0, 0.5, BOUNDARY))
         self.assertFalse(ingest_firms.is_indonesia(112.0, 0.5, BOUNDARY))
+
+    def test_prepared_geometry_is_only_a_rejection_filter(self):
+        # First component has a hole, second a disjoint shell. Include edges,
+        # a degenerate ring, and points just within the segment tolerance.
+        shell = [[0., 0.], [4., 0.], [4., 4.], [0., 4.], [0., 0.]]
+        hole = [[1., 1.], [3., 1.], [3., 3.], [1., 3.], [1., 1.]]
+        other = [[8., 0.], [9., 0.], [8., 1.], [8., 0.]]
+        plain = {"type": "MultiPolygon", "coordinates": [[shell, hole], [other], [], [[]]]}
+        prepared = ingest_firms.prepare_polygon_index(plain)
+        for lon, lat in [(0., 0.), (4., 4.), (.5, .5), (2., 2.), (1., 1.),
+                         (8., 0.), (8.3, .2), (7., .5), (-1e-10, 0.), (-1e-7, 0.)]:
+            with self.subTest(lon=lon, lat=lat):
+                self.assertEqual(ingest_firms.point_in_geometry(lon, lat, plain),
+                                 ingest_firms.point_in_geometry(lon, lat, prepared))
+        shell[0][:] = [99., 99.]
+        self.assertEqual(prepared.components[0][1][0][0], (0., 0.))
+        self.assertFalse(ingest_firms.point_in_geometry(0., 0.,
+                         ingest_firms.prepare_polygon_index({"type": "MultiPolygon", "coordinates": []})))
+
+    def test_index_rejects_nonfinite_positions_in_every_ring(self):
+        for value in (float("nan"), float("inf"), float("-inf")):
+            for ring_index in (0, 1):
+                for vertex, axis in ((0, 0), (1, 1)):
+                    with self.subTest(value=value, ring=ring_index, vertex=vertex, axis=axis):
+                        rings = [[[0, 0], [2, 2]], [[1, 1], [1, 2]]]
+                        rings[ring_index][vertex][axis] = value
+                        geometry = {"type": "MultiPolygon", "coordinates": [[[[9, 9]]], rings]}
+                        with self.assertRaisesRegex(ValueError, "finite numeric coordinates"):
+                            ingest_firms.prepare_polygon_index(geometry)
+
+    def test_index_keeps_existing_antimeridian_membership(self):
+        geometry = {"type": "Polygon", "coordinates": [
+            [[179, -1], [-179, -1], [-179, 1], [179, 1], [179, -1]]]}
+        index = ingest_firms.prepare_polygon_index(geometry)
+        for lon in (-180, -179, 0, 179, 180):
+            with self.subTest(lon=lon):
+                self.assertEqual(ingest_firms.point_in_geometry(lon, 0, geometry),
+                                 ingest_firms.point_in_geometry(lon, 0, index))
+
+    def test_index_rejects_malformed_ring_and_position_types(self):
+        for coords in (None, [None], [{"bad": "ring"}], [[None]], [[[1]]],
+                       [[[1, 2, 3]]], [[["1", 2]]], [[[False, 2]]], [[[10**400, 0]]], [[], [[1, 2]]]):
+            with self.subTest(coords=coords), self.assertRaisesRegex(ValueError, "boundary"):
+                ingest_firms.prepare_polygon_index({"type": "Polygon", "coordinates": coords})
+
+    def test_bad_boundary_preserves_dataset_and_marks_both_statuses_stale(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            args = argparse.Namespace(
+                output=root / "firms.json", status=root / "status.json", shard_root=root / "shards",
+                national_status=root / "shards/status.json", boundary=root / "boundary.geojson",
+                regions=ingest_firms.DEFAULT_REGIONS, map_key="offline-test",
+                durable_store_dir=None, archive_dir=None,
+            )
+            args.shard_root.mkdir()
+            meta = {"lastSuccessfulSync": "2026-08-21T00:00:00Z"}
+            saved = {args.output: {"meta": meta, "points": []},
+                     args.shard_root / "manifest.json": {"meta": meta},
+                     args.shard_root / "previous.json": {"points": []}}
+            for path, payload in saved.items():
+                path.write_text(json.dumps(payload))
+            original = {path: path.read_bytes() for path in saved}
+            for bad_x in (float("nan"), "invalid longitude"):
+                with self.subTest(bad_x=bad_x):
+                    geometry = {"type": "Polygon", "coordinates": [[[bad_x, 0], [2, 1], [1, 2]]]}
+                    args.boundary.write_text(json.dumps({"features": [{"geometry": geometry}]}))
+                    with patch.dict("os.environ", {"FIRMS_HISTORY_STORE_DIR": ""}), \
+                            patch.object(ingest_firms, "fetch_csv") as fetch, \
+                            contextlib.redirect_stderr(io.StringIO()):
+                        self.assertEqual(ingest_firms.run(args), 2)
+                    fetch.assert_not_called()
+                    self.assertEqual({path: path.read_bytes() for path in saved}, original)
+                    for path in (args.status, args.national_status):
+                        status = json.loads(path.read_text())
+                        self.assertEqual(status["pipelineStatus"], "stale")
+                        self.assertEqual(status["lastSuccessfulSync"], meta["lastSuccessfulSync"])
+                        self.assertIn("finite numeric coordinates", status["error"])
+
+    def test_prepared_real_boundary_matches_region_and_national_membership(self):
+        boundary, _ = ingest_firms.load_boundary_geometry(ingest_firms.DEFAULT_BOUNDARY)
+        regions = ingest_firms.build_region_geometries(boundary)
+        indexed = {key: ingest_firms.prepare_polygon_index(g) for key, g in regions.items()}
+        country = {"geometries": [ingest_firms.prepare_polygon_index(g)
+                                  for g in boundary["geometries"]]}
+        points = [(x, y) for x in range(95, 142, 2) for y in range(-10, 7, 2)]
+        points += [tuple(v) for g in boundary["geometries"]
+                   for p in ingest_firms.iter_polygons(g) for v in p[0]]
+        for x, y in points:
+            with self.subTest(lon=x, lat=y):
+                self.assertEqual(ingest_firms.region_for_point(x, y, regions),
+                                 ingest_firms.region_for_point(x, y, indexed))
+                self.assertEqual(ingest_firms.is_indonesia(x, y, boundary),
+                                 ingest_firms.is_indonesia(x, y, country))
 
     def test_component_classifier_covers_all_logical_regions(self):
         samples = {
@@ -358,7 +455,6 @@ class IngestFirmsTests(unittest.TestCase):
             ws_1 = Path(ephemeral_run_1) / "hotspots"
             ws_2 = Path(ephemeral_run_2) / "hotspots"
 
-            # Ephemeral CI run #1 writes shards and persists them to durable_dir
             ingest_firms.write_hotspot_shards(
                 batch_day_1,
                 ws_1,
@@ -370,7 +466,6 @@ class IngestFirmsTests(unittest.TestCase):
             self.assertTrue((durable_dir / "manifest.json").exists())
             self.assertTrue((durable_dir / "kalimantan" / "2026-08-20.json").exists())
 
-            # Ephemeral CI run #2 starts with a completely empty local workspace (ws_2)
             self.assertFalse((ws_2 / "kalimantan" / "2026-08-20.json").exists())
             manifest_2 = ingest_firms.write_hotspot_shards(
                 batch_day_2,
@@ -416,7 +511,6 @@ class IngestFirmsTests(unittest.TestCase):
             pts, previous_meta_with_history, summary, BOUNDARY, REGION_GEOMETRIES, now
         )
 
-        # But if the current batch drops below the retention threshold of the rolling window (e.g. 50 < 100), it rejects
         dropped_pts = (
             [point("NOAA-20") for _ in range(25)]
             + [point("NOAA-21") for _ in range(25)]
@@ -480,14 +574,12 @@ class IngestFirmsTests(unittest.TestCase):
                 "conf": "nominal",
             }
         ]
-        # Current time is 2026-08-22 22:00 UTC (day is still ongoing, even though time is > 21:00)
         during_day = datetime(2026, 8, 22, 22, 0, tzinfo=timezone.utc)
         summary_ongoing = ingest_firms.summarize_day_points(
             day_points, is_latest_global_date=True, has_subsequent_date=False, now_utc=during_day
         )
         self.assertEqual(summary_ongoing["completeness"], "partial")
 
-        # After day concludes and subsequent date exists -> complete
         after_day = datetime(2026, 8, 23, 10, 0, tzinfo=timezone.utc)
         summary_concluded = ingest_firms.summarize_day_points(
             day_points, is_latest_global_date=False, has_subsequent_date=True, now_utc=after_day
@@ -495,7 +587,6 @@ class IngestFirmsTests(unittest.TestCase):
         self.assertEqual(summary_concluded["completeness"], "complete")
 
     def test_real_actions_worktree_persistence_sequence_e2e(self):
-        # Review finding #4: Production FIRMS history persistence verified against real git execution
         # Simulates consecutive GitHub Actions container executions with ephemeral workspaces
         import shutil
         import subprocess
@@ -507,7 +598,6 @@ class IngestFirmsTests(unittest.TestCase):
             bare = root / "remote-origin.git"
             subprocess.run(["git", "init", "--bare", "--initial-branch=main", str(bare)], check=True, capture_output=True)
 
-            # Ephemeral Runner 1 (Initial run: firms-history-data does not exist on remote yet)
             runner_1 = root / "runner_1"
             subprocess.run(["git", "clone", str(bare), str(runner_1)], check=True, capture_output=True)
             subprocess.run(["git", "config", "user.name", "test-bot"], cwd=runner_1, check=True)
@@ -551,7 +641,6 @@ class IngestFirmsTests(unittest.TestCase):
             subprocess.run(["git", "commit", "-m", "chore(firms): persist durable multi-day hotspot history"], cwd=store_1, check=True, capture_output=True)
             subprocess.run(["git", "push", "origin", "firms-history-data"], cwd=store_1, check=True, capture_output=True)
 
-            # Ephemeral Runner 2 (Next scheduled Actions run: brand new container workspace)
             runner_2 = root / "runner_2"
             subprocess.run(["git", "clone", str(bare), str(runner_2)], check=True, capture_output=True)
             self.assertFalse((runner_2 / "data" / "hotspots").exists())
@@ -575,7 +664,6 @@ class IngestFirmsTests(unittest.TestCase):
             meta_2 = {"lastSuccessfulSync": "2026-08-21T07:00:00Z", "newestDetectionUtc": "2026-08-21T06:00:00Z", "oldestDetectionUtc": "2026-08-21T06:00:00Z", "platforms": ["NOAA-20"]}
             manifest_2 = ingest_firms.write_hotspot_shards(batch_day_2, runner_2 / "data" / "hotspots", regions, meta_2, preserve_existing=True, durable_store_dir=store_2)
 
-            # Assert history from day 1 was successfully restored into runner_2!
             self.assertTrue((runner_2 / "data" / "hotspots" / "kalimantan" / "2026-08-20.json").exists())
             self.assertTrue((runner_2 / "data" / "hotspots" / "kalimantan" / "2026-08-21.json").exists())
             dates_in_manifest = [d["date"] for d in manifest_2["regions"]["kalimantan"]["days"]]
