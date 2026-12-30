@@ -27,6 +27,7 @@ from collections import defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
 from tempfile import NamedTemporaryFile
+from typing import NamedTuple
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
@@ -180,13 +181,16 @@ def in_box(lon: float, lat: float, box: tuple[float, float, float, float]) -> bo
     return west <= lon <= east and south <= lat <= north
 
 
+SEGMENT_EPS = 1e-9
+
+
 def point_on_segment(lon: float, lat: float, start: list[float], end: list[float]) -> bool:
     x1, y1 = start
     x2, y2 = end
     cross = (lon - x1) * (y2 - y1) - (lat - y1) * (x2 - x1)
-    if abs(cross) > 1e-9:
+    if abs(cross) > SEGMENT_EPS:
         return False
-    return min(x1, x2) - 1e-9 <= lon <= max(x1, x2) + 1e-9 and min(y1, y2) - 1e-9 <= lat <= max(y1, y2) + 1e-9
+    return min(x1, x2) - SEGMENT_EPS <= lon <= max(x1, x2) + SEGMENT_EPS and min(y1, y2) - SEGMENT_EPS <= lat <= max(y1, y2) + SEGMENT_EPS
 
 
 def point_in_ring(lon: float, lat: float, ring: list[list[float]]) -> bool:
@@ -210,7 +214,30 @@ def point_in_polygon(lon: float, lat: float, polygon: list[list[list[float]]]) -
     return not any(point_in_ring(lon, lat, hole) for hole in polygon[1:])
 
 
-def point_in_geometry(lon: float, lat: float, geometry: dict) -> bool:
+class PolygonIndex(NamedTuple):
+    """An immutable per-ingest snapshot, never serialized to output GeoJSON."""
+    components: tuple
+
+
+def prepare_polygon_index(geometry: dict) -> PolygonIndex:
+    components = []
+    for polygon in iter_polygons(geometry):
+        if not polygon or not polygon[0]:
+            continue
+        rings = tuple(tuple(tuple(pt) for pt in ring) for ring in polygon)
+        xs, ys = zip(*rings[0])
+        # point_on_segment includes edges with a tolerance; a tighter envelope
+        # could discard points that the exact test considers to be on the edge.
+        bounds = (min(xs) - SEGMENT_EPS, min(ys) - SEGMENT_EPS,
+                  max(xs) + SEGMENT_EPS, max(ys) + SEGMENT_EPS)
+        components.append((bounds, rings))
+    return PolygonIndex(tuple(components))
+
+
+def point_in_geometry(lon: float, lat: float, geometry: dict | PolygonIndex) -> bool:
+    if isinstance(geometry, PolygonIndex):
+        return any(in_box(lon, lat, bounds) and point_in_polygon(lon, lat, rings)
+                   for bounds, rings in geometry.components)
     if not geometry:
         return False
     if geometry.get("type") == "Polygon":
@@ -298,7 +325,7 @@ def build_region_geometries(boundary_geometry: dict) -> dict[str, dict]:
     }
 
 
-def region_for_point(lon: float, lat: float, region_geometries: dict[str, dict]) -> str | None:
+def region_for_point(lon: float, lat: float, region_geometries: dict[str, dict | PolygonIndex]) -> str | None:
     for region in REGION_ORDER:
         geometry = region_geometries.get(region)
         if geometry and point_in_geometry(lon, lat, geometry):
@@ -368,7 +395,7 @@ def validate(
     previous_meta: dict,
     source_summary: dict[str, dict],
     boundary_geometry: dict,
-    region_geometries: dict[str, dict],
+    region_geometries: dict[str, dict | PolygonIndex],
     now: datetime,
 ) -> None:
     if not points:
@@ -454,7 +481,7 @@ def load_regions(path: Path) -> list[dict]:
     return regions
 
 
-def attach_regions(points: list[dict], region_geometries: dict[str, dict]) -> list[dict]:
+def attach_regions(points: list[dict], region_geometries: dict[str, dict | PolygonIndex]) -> list[dict]:
     result = []
     for point in points:
         region = region_for_point(point["lon"], point["lat"], region_geometries)
@@ -979,7 +1006,13 @@ def run(args: argparse.Namespace) -> int:
             raise ValueError("FIRMS_MAP_KEY is not configured")
 
         boundary_geometry, boundary_metadata = load_boundary_geometry(boundary_path)
-        region_geometries = build_region_geometries(boundary_geometry)
+        region_geometries = {
+            key: prepare_polygon_index(geom)
+            for key, geom in build_region_geometries(boundary_geometry).items()
+        }
+        boundary_geometry = {"geometries": [
+            prepare_polygon_index(geom) for geom in boundary_geometry["geometries"]
+        ]}
         regions = load_regions(regions_path)
 
         all_points: list[dict] = []

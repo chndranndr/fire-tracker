@@ -68,6 +68,40 @@ class IngestFirmsTests(unittest.TestCase):
         self.assertTrue(ingest_firms.is_indonesia(110.0, 0.5, BOUNDARY))
         self.assertFalse(ingest_firms.is_indonesia(112.0, 0.5, BOUNDARY))
 
+    def test_prepared_geometry_is_only_a_rejection_filter(self):
+        # First component has a hole, second a disjoint shell. Include edges,
+        # a degenerate ring, and points just within the segment tolerance.
+        shell = [[0., 0.], [4., 0.], [4., 4.], [0., 4.], [0., 0.]]
+        hole = [[1., 1.], [3., 1.], [3., 3.], [1., 3.], [1., 1.]]
+        other = [[8., 0.], [9., 0.], [8., 1.], [8., 0.]]
+        plain = {"type": "MultiPolygon", "coordinates": [[shell, hole], [other], [], [[]]]}
+        prepared = ingest_firms.prepare_polygon_index(plain)
+        for lon, lat in [(0., 0.), (4., 4.), (.5, .5), (2., 2.), (1., 1.),
+                         (8., 0.), (8.3, .2), (7., .5), (-1e-10, 0.), (-1e-7, 0.)]:
+            with self.subTest(lon=lon, lat=lat):
+                self.assertEqual(ingest_firms.point_in_geometry(lon, lat, plain),
+                                 ingest_firms.point_in_geometry(lon, lat, prepared))
+        shell[0][:] = [99., 99.]
+        self.assertEqual(prepared.components[0][1][0][0], (0., 0.))
+        self.assertFalse(ingest_firms.point_in_geometry(0., 0.,
+                         ingest_firms.prepare_polygon_index({"type": "MultiPolygon", "coordinates": []})))
+
+    def test_prepared_real_boundary_matches_region_and_national_membership(self):
+        boundary, _ = ingest_firms.load_boundary_geometry(ingest_firms.DEFAULT_BOUNDARY)
+        regions = ingest_firms.build_region_geometries(boundary)
+        indexed = {key: ingest_firms.prepare_polygon_index(g) for key, g in regions.items()}
+        country = {"geometries": [ingest_firms.prepare_polygon_index(g)
+                                  for g in boundary["geometries"]]}
+        points = [(x, y) for x in range(95, 142, 2) for y in range(-10, 7, 2)]
+        points += [tuple(v) for g in boundary["geometries"]
+                   for p in ingest_firms.iter_polygons(g) for v in p[0]]
+        for x, y in points:
+            with self.subTest(lon=x, lat=y):
+                self.assertEqual(ingest_firms.region_for_point(x, y, regions),
+                                 ingest_firms.region_for_point(x, y, indexed))
+                self.assertEqual(ingest_firms.is_indonesia(x, y, boundary),
+                                 ingest_firms.is_indonesia(x, y, country))
+
     def test_component_classifier_covers_all_logical_regions(self):
         samples = {
             "sumatra": (101.0, -1.0),
