@@ -40,7 +40,6 @@ def fetch(where: str, geometry: bool = False, count: int = 20) -> dict:
 
 
 def main() -> None:
-    # Discover field names
     meta = fetch("1=1", geometry=False, count=1)
     feats = meta.get("features") or []
     if feats:
@@ -48,7 +47,6 @@ def main() -> None:
         print("SAMPLE", feats[0].get("attributes"))
     else:
         print("NO SAMPLE", meta.keys(), list(meta.keys()))
-        # try geojson mode for sample
         g = fetch("1=1", geometry=True, count=1)
         print("GEOJSON keys", g.keys(), "n", len(g.get("features") or []))
         if g.get("features"):

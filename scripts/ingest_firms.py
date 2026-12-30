@@ -42,8 +42,6 @@ SOURCES = (
 
 INDONESIA_BBOX = (94.5, -11.5, 141.5, 6.5)
 ROOT = Path(__file__).resolve().parent.parent
-# This file already contains the Natural Earth Indonesia MultiPolygon. Its old
-# name is kept temporarily to avoid duplicating a large checked-in artifact.
 DEFAULT_BOUNDARY = ROOT / "data" / "kalimantan-indonesia.geojson"
 DEFAULT_REGIONS = ROOT / "data" / "regions.json"
 DEFAULT_SHARD_ROOT = ROOT / "data" / "hotspots"
@@ -1051,8 +1049,6 @@ def run(args: argparse.Namespace) -> int:
         }
         payload = {"meta": meta, "points": points}
 
-        # Publish the national sharded contract first. The current frontend does
-        # not read it yet, so this can roll out independently from the UI.
         write_hotspot_shards(
             points,
             shard_root,
@@ -1072,8 +1068,6 @@ def run(args: argparse.Namespace) -> int:
             )
             write_json_atomic(archive_path, payload)
 
-        # Compatibility output for the existing production frontend. Keep it
-        # Kalimantan-only until the UI switches to manifest-driven lazy loading.
         legacy_points = [point for point in points if point["region"] == "kalimantan"]
         legacy_meta = coverage_meta(
             legacy_points,

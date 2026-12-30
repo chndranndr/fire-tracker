@@ -843,10 +843,8 @@ def build_patched_index(source: str) -> str:
             "patch_v2_analytics_timeseries_dashboard.py must run after patch_v2_concessions_map_dashboard.py"
         )
 
-    # 1. Inject Wave 3 CSS
     text = replace_once(text, "  </style>", V2_WAVE3_CSS + "\n  </style>", "v2 wave3 CSS")
 
-    # 2. Upgrade #overview-trend-card with metric switcher, aggregation mode, timezone switcher, delta strip & tooltip (#17, #18)
     old_trend_card_inner = (
         '              <div class="overview-widget-h">\n'
         '                <span id="trend-widget-title">Tren Harian Deteksi Panas (NASA FIRMS)</span>\n'
@@ -861,7 +859,6 @@ def build_patched_index(source: str) -> str:
     )
     text = replace_once(text, old_trend_card_inner, new_trend_card_inner, "v2 wave3 trend card controls")
 
-    # 3. Load data/hotspots/history.json in Promise.all
     old_promise_all = (
         '      loadJson("data/admin-index.json").catch(function () { return null; }),\n'
         '      loadJson("data/sources-manifest.json").catch(function () { return null; })\n'
@@ -893,7 +890,6 @@ def build_patched_index(source: str) -> str:
         "v2 wave3 JS helpers",
     )
 
-    # 4. Extend state with tsMetric, tsAggMode, tsTimezone
     text = replace_once(
         text,
         '      inspectorTab: "summary",',
@@ -901,7 +897,6 @@ def build_patched_index(source: str) -> str:
         "v2 wave3 state fields",
     )
 
-    # 5. Upgrade renderOverviewTrendChart() to delegate to buildTypedTimeSeriesForView + renderReusableTimeSeriesChart
     old_render_trend = (
         "    function renderOverviewTrendChart() {\n"
         "      var wrap = document.getElementById(\"overview-trend-svg\");\n"
@@ -928,7 +923,6 @@ def build_patched_index(source: str) -> str:
     )
     text = replace_once(text, old_render_trend, new_render_trend, "v2 wave3 renderOverviewTrendChart delegation")
 
-    # 6. Wire Wave 3 UI controls
     wave3_events = r"""
     /* ---------- v2 Wave 3 Events (#16, #17, #18) ---------- */
     document.getElementById("ts-metric-select").addEventListener("change", function (e) {

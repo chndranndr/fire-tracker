@@ -1859,10 +1859,8 @@ def build_patched_index(source: str) -> str:
             "v2 foundation patch must run after patch_concession_inventory_dashboard.py"
         )
 
-    # 1. Inject v2 CSS before </style>
     text = replace_once(text, "  </style>", V2_CSS + "\n  </style>", "v2 CSS")
 
-    # 2. Inject Primary Navigation + Provenance button in topbar
     text = replace_once(
         text,
         '      <div class="mode-toggle" role="group" aria-label="Mode kanvas">',
@@ -1870,7 +1868,6 @@ def build_patched_index(source: str) -> str:
         "v2 topbar navigation",
     )
 
-    # 3. Inject Shared Geographic & Date Filter Bar right after </header>
     text = replace_once(
         text,
         "    </header>\n\n    <div class=\"main\">",
@@ -1878,7 +1875,6 @@ def build_patched_index(source: str) -> str:
         "v2 shared filter bar",
     )
 
-    # 4. Inject Overview KPI/Trend/Regional strip and Data Catalog panel inside .canvas-wrap, plus Provenance Drawer before </div> of .app
     text = replace_once(
         text,
         '        <div class="findings-banner" id="findings-banner" aria-label="Ringkasan klaim WALHI">',
@@ -1894,7 +1890,6 @@ def build_patched_index(source: str) -> str:
         "v2 provenance drawer aside",
     )
 
-    # 5. Load data/admin-index.json, data/sources-manifest.json, and data/admin-boundaries.geojson in initial Promise.all
     old_loader = (
         '      loadJson("data/affiliated-land-holdings.json").catch(function () { return { meta: {}, people: [], holdings: [] }; }),\n'
         '      loadJson("data/affiliated-land-display-centers.json").catch(function () { return { meta: {}, centers: {} }; })\n'
@@ -1927,7 +1922,6 @@ def build_patched_index(source: str) -> str:
         "v2 JS helpers",
     )
 
-    # 6. Extend state with view, kab, window
     text = replace_once(
         text,
         '      region: "indonesia",\n      prov: "",',
@@ -1935,7 +1929,6 @@ def build_patched_index(source: str) -> str:
         "v2 state fields",
     )
 
-    # 7. Patch firmsForView() and refreshFirmsLayer() for administrative point-in-polygon filtering (#3)
     old_firms_for_view = (
         "    function firmsForView() {\n"
         "      var d = currentDate();\n"
@@ -2097,7 +2090,6 @@ def build_patched_index(source: str) -> str:
     )
     text = replace_once(text, old_refresh_firms, new_refresh_firms, "v2 refreshFirmsLayer admin sync")
 
-    # 8. Enhance inventoryEntriesForView & refreshConcessionInventoryLayer to respect state.prov and state.kab with authoritative hierarchy (#4)
     old_inv_refresh = (
         "          var gj = L.geoJSON(payload || { type: \"FeatureCollection\", features: [] }, {\n"
         "            style: inventoryStyle,"
@@ -2126,7 +2118,6 @@ def build_patched_index(source: str) -> str:
     )
     text = replace_once(text, old_inv_refresh, new_inv_refresh, "v2 inventory feature filter")
 
-    # 9. Hook renderDatasetState to also update Overview KPIs, shared filter controls, and URL query
     text = replace_once(
         text,
         "      var periodEl = document.getElementById(\"walhi-period\");",
@@ -2134,7 +2125,6 @@ def build_patched_index(source: str) -> str:
         "v2 renderDatasetState hook",
     )
 
-    # 10. Sync sidebar #f-prov change handler with shared filter state and kabupaten options
     old_sidebar_prov = '        if (id === "f-prov") state.prov = e.target.value;'
     new_sidebar_prov = (
         '        if (id === "f-prov") {\n'
@@ -2146,7 +2136,6 @@ def build_patched_index(source: str) -> str:
     )
     text = replace_once(text, old_sidebar_prov, new_sidebar_prov, "v2 sidebar f-prov sync")
 
-    # 11. Wire navigation, shared filter bar events, and provenance drawer events
     old_init = (
         "    /* ---------- Init ---------- */\n"
         "    populateRegionSelector();\n"
